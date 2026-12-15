@@ -1,8 +1,6 @@
 // Visit list and the initial scratch form. Loaded after scratch.js.
 // scratch.js calls openVisitsPopup and keeps the legacy popup as a fallback.
 
-const visitDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
-
 async function openVisitsPopup(e) {
   const object = readClickedObject(e);
   if (!object.code) return;
@@ -61,19 +59,7 @@ async function openInitialScratch(object) {
         if (startInput.value) yearInput.value = String(Number(startInput.value.slice(0, 4)));
       });
     },
-    preConfirm: () => {
-      const result = validateVisitFields(
-        document.getElementById('visit-year').value,
-        document.getElementById('visit-start').value,
-        document.getElementById('visit-end').value,
-        document.getElementById('visit-url').value
-      );
-      if (typeof result === 'string') {
-        Swal.showValidationMessage(result);
-        return false;
-      }
-      return result;
-    },
+    preConfirm: () => readVisitForm(),
     showConfirmButton: true,
     showDenyButton: true,
     confirmButtonText: 'Yes',
@@ -86,14 +72,7 @@ async function openInitialScratch(object) {
 
   const plan = initialScratchPlan(saResponse.value);
   const created = await sendVisit(object, plan.method, '', plan.body);
-  if (!created) {
-    Toast.fire({
-      target: getPopupTarget(),
-      icon: 'error',
-      title: 'Could not scratch'
-    });
-    return;
-  }
+  if (!created) return;
   Toast.fire({
     target: getPopupTarget(),
     icon: 'success',
@@ -204,16 +183,7 @@ async function openVisitManager(object) {
       return;
     }
     if (event.target.closest('#visit-save')) {
-      const fields = validateVisitFields(
-        document.getElementById('visit-year').value,
-        document.getElementById('visit-start').value,
-        document.getElementById('visit-end').value,
-        document.getElementById('visit-url').value
-      );
-      if (typeof fields === 'string') {
-        document.getElementById('visit-message').textContent = fields;
-        return;
-      }
+      const fields = readVisitForm();
       const id = document.getElementById('visit-id').value;
       const json = await sendVisit(
         object,
@@ -279,7 +249,7 @@ function visitManagerHtml() {
 function renderVisitRows(visits) {
   if (!visits.length) return '<p class="visit-empty">No visits yet.</p>';
 
-  return sortVisits(visits).map((visit) => {
+  return visits.map((visit) => {
     const link = visit.url
       ? `<a href="${visit.url}" target="_blank" rel="noopener noreferrer">Photos</a>`
       : '';
@@ -299,60 +269,19 @@ function renderVisitRows(visits) {
   }).join('');
 }
 
-function sortVisits(visits) {
-  return [...visits].sort((a, b) => {
-    const yearA = a.year ? Number(a.year) : Infinity;
-    const yearB = b.year ? Number(b.year) : Infinity;
-    if (yearA !== yearB) return yearA - yearB;
-    if (!!a.start !== !!b.start) return a.start ? -1 : 1;
-    if ((a.start || '') !== (b.start || '')) return (a.start || '') < (b.start || '') ? -1 : 1;
-    if ((a.end || '') !== (b.end || '')) return (a.end || '') < (b.end || '') ? -1 : 1;
-    return String(a.id || '').localeCompare(String(b.id || ''));
-  });
+function readVisitForm() {
+  return {
+    year: document.getElementById('visit-year').value.trim(),
+    start: document.getElementById('visit-start').value.trim(),
+    end: document.getElementById('visit-end').value.trim(),
+    url: document.getElementById('visit-url').value.trim()
+  };
 }
 
 function formatRange(visit) {
   if (!visit.start) return 'undated';
   if (!visit.end || visit.end === visit.start) return visit.start;
   return `${visit.start} – ${visit.end}`;
-}
-
-function validateVisitFields(year, start, end, url) {
-  year = year.trim();
-  start = start.trim();
-  end = end.trim();
-  url = url.trim();
-
-  const limits = typeof visitLimits === 'undefined' ? null : visitLimits;
-  if (year.length > 4) return 'Invalid year length';
-  if (year.length > 0 && !isValidYear(year)) return 'Invalid year';
-  if (limits && year.length > 0 && (Number(year) < limits.yearMin || Number(year) > limits.yearMax)) {
-    return `Year must be between ${limits.yearMin} and ${limits.yearMax}`;
-  }
-  if (start && !isISODate(start)) return 'Invalid start date.';
-  if (end && !isISODate(end)) return 'Invalid end date.';
-  if (end && !start) return 'End date requires a start date.';
-  if (start && end && end < start) return 'End date must be on or after the start date.';
-  if (start) {
-    const derived = String(Number(start.slice(0, 4)));
-    if (year && year !== derived) return 'Year must match the start date.';
-    year = derived;
-  }
-  if ((url.length > 0 && !validator.isURL(url, validatorURLOptions)) || url.length > maxURLLength) {
-    return `Invalid URL - must contain a protocol and be less than ${maxURLLength} characters.`;
-  }
-
-  return { year, start, end, url };
-}
-
-function isISODate(value) {
-  const match = visitDatePattern.exec(value);
-  if (!match) return false;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 async function postLegacyScratch(object, { scratch, year, url }) {
@@ -422,7 +351,15 @@ async function sendVisit(object, method, suffix, fields) {
       return json;
     }
     const message = document.getElementById('visit-message');
-    if (message) message.textContent = json.message || 'Request failed';
+    const text = json.message || 'Request failed';
+    if (message) message.textContent = text;
+    else {
+      Toast.fire({
+        target: getPopupTarget(),
+        icon: 'error',
+        title: text
+      });
+    }
     return null;
   } catch (err) {
     Toast.fire({

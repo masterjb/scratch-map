@@ -2,12 +2,7 @@ import { writeBackup } from '../utils/backup.js';
 import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
 import { mapLabel, resolveMapType } from '../utils/maps.js';
 import { buildTimeline, rankCountries, timelineStats } from '../utils/timeline.js';
-import {
-  createVisit,
-  refreshMirror,
-  sanitizeInput,
-  validateVisitInput
-} from '../utils/visits.js';
+import { compareVisits, createVisit, refreshMirror, sanitizeInput, validateVisitInput } from '../utils/visits.js';
 
 const visitIdPattern = /^[A-Za-z0-9-]{1,80}$/;
 
@@ -59,6 +54,7 @@ export const getVisits = (req, res) => {
   if (!located) return;
 
   const entry = findEntry(located.type, located.code);
+  sortStoredVisits(entry);
   return res.status(200).json({
     status: 200,
     entry: entry || null,
@@ -94,6 +90,7 @@ export const postVisit = (req, res) => {
   if (!Array.isArray(entry.visits)) entry.visits = [];
   entry.visits.push(visit);
   refreshMirror(entry);
+  sortStoredVisits(entry);
   getConnection().write();
 
   return res.status(200).json({
@@ -131,6 +128,7 @@ export const putVisit = (req, res) => {
   visit.end = parsed.value.end;
   visit.url = sanitizeInput(parsed.value.url);
   refreshMirror(entry);
+  sortStoredVisits(entry);
   getConnection().write();
 
   return res.status(200).json({
@@ -169,6 +167,7 @@ export const deleteVisit = (req, res) => {
     removed = true;
   } else {
     refreshMirror(entry);
+    sortStoredVisits(entry);
   }
 
   getConnection().write();
@@ -181,6 +180,12 @@ export const deleteVisit = (req, res) => {
     scratched
   });
 };
+
+function sortStoredVisits(entry) {
+  if (!entry || !Array.isArray(entry.visits)) return entry;
+  entry.visits.sort(compareVisits);
+  return entry;
+}
 
 function locateCountry(req, res) {
   const type = req.params.mapType;

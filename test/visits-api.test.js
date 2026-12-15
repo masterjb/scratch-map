@@ -67,6 +67,7 @@ test('adds, lists, edits, and deletes several visits in one year', async () => {
     const listedBody = await listed.json();
     assert.equal(listed.status, 200);
     assert.equal(listedBody.visits.length, 3);
+    assert.deepEqual(listedBody.visits.map((visit) => visit.start), ['2019-01-05', '2019-06-01', '']);
 
     const june = listedBody.visits.find((visit) => visit.start === '2019-06-01');
     const edited = await fetch(`${app.base}/api/visits/world/FR/${june.id}`, {
