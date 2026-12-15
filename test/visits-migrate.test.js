@@ -71,27 +71,38 @@ test('an entry that already has visits is not wrapped again', () => {
   assert.equal(db.data.scratched.world[1].visits[0].year, '2018');
 });
 
-test('develop-shaped visits are left in place and warned about', () => {
+test('upstream 1.3 visits convert to dated visits and version returns to 1.2', () => {
+  const db = {
+    data: {
+      version: '1.3',
+      scratched: {
+        world: [{
+          code: 'FR',
+          visits: [
+            { date: '06-01-2019 - 06-21-2019', url: 'https://example.com/a' },
+            { date: 'not-a-date', url: '' }
+          ]
+        }]
+      }
+    }
+  };
   const warnings = [];
   const originalWarn = console.warn;
   console.warn = (...args) => warnings.push(args.join(' '));
   try {
-    const db = {
-      data: {
-        version: '1.3',
-        scratched: {
-          world: [{
-            code: 'FR',
-            visits: [{ date: '06-01-2019 - 06-21-2019', url: '' }]
-          }]
-        }
-      }
-    };
     const result = migrateVisitsIfNeeded(db, null);
-    assert.equal(result.added, 0);
-    assert.equal(db.data.scratched.world[0].visits[0].date, '06-01-2019 - 06-21-2019');
+    assert.equal(result.converted, 1);
+    assert.equal(db.data.version, '1.2');
     assert.equal(db.data.visitsSchema, 1);
-    assert.match(warnings[0], /upstream-develop/);
+    const visit = db.data.scratched.world[0].visits[0];
+    assert.equal(visit.start, '2019-06-01');
+    assert.equal(visit.end, '2019-06-21');
+    assert.equal(visit.date, undefined);
+    assert.equal(db.data.scratched.world[0].year, '2019');
+    assert.equal(db.data.scratched.world[0].visits[1].date, 'not-a-date');
+    assert.match(warnings[0], /could not be converted/);
+    const again = migrateVisitsIfNeeded(db, null);
+    assert.equal(again.migrated, false);
   } finally {
     console.warn = originalWarn;
   }

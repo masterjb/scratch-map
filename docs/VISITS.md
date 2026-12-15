@@ -58,7 +58,7 @@ The map popup uses `POST /scratch` for the first scratch and for removing a coun
 
 ## Upstream develop format
 
-`utils/visits-compat.js` can convert one visit to or from develop's `MM-DD-YYYY` strings. Startup does not run that conversion. A year-only visit becomes January 1 in the develop shape, and reading that date back does not restore "undated". If a database already contains develop-shaped `visits[].date` values, startup leaves them in place and logs a warning.
+`utils/visits-compat.js` converts one visit to or from develop's `MM-DD-YYYY` strings. Startup runs that conversion when it finds a 1.3 database: dated visits become `start` and `end`, and `version` is set back to `1.2`. A year-only visit written out as January 1 cannot be read back as undated. A date that does not parse is left unchanged and logged. See `docs/FORK.md` before running an upstream 1.3 image on this fork's data.
 
 ## Timeline
 

@@ -38,4 +38,8 @@ git push origin main
 
 New behavior lives in its own files (`utils/visits.js`, `utils/visits-migrate.js`, `utils/visits-compat.js`, `utils/timeline.js`, `controllers/visits.js`, `public/js/visits-popup.js`, `public/css/visits.css`, `public/css/timeline.css`, `views/timeline.pug`, `test/`). Upstream files touched on purpose are `utils/database.js`, `controllers/index.js`, `routes/index.js`, `public/js/scratch.js`, `views/map.pug`, `views/includes/navbar.pug`, `package.json`, `README.md`, and `docs/CHANGELOG.md`.
 
-Do not merge upstream `develop`. That branch is an unreleased 1.3 with a different visit shape (`MM-DD-YYYY` strings, database version `1.3`). This fork keeps version `1.2` and uses `visitsSchema: 1` so the two do not collide. `utils/visits-compat.js` can convert a visit either way; startup does not run that conversion. If upstream later releases its own multi-visit format, convert deliberately instead of letting the two writers share one `db.json`.
+Do not merge upstream `develop`. That branch is an unreleased 1.3 with a different visit shape (`visits[].date` as `MM-DD-YYYY`, database version `1.3`, and no entry `year` or `url`). This fork keeps version `1.2` and uses `visitsSchema: 1`.
+
+On startup, a database that is already in that 1.3 shape is converted in place. A dated visit becomes `{year, start, end, url}` without dropping the dates. A visit upstream stored as January 1 because it had no exact date cannot be told apart from a real January 1, so that case is not recovered as "no exact dates". A date that does not parse is left as-is and a warning is logged. Copy `db.json` first if you want the 1.3 file unchanged.
+
+Do not point the upstream 1.3 image at this fork's `db.json`. That image drops `year` and `url` and rewrites visits into its own shape. Back up `DATA_DIR` before trying an upstream image, and keep the backup outside the container. The rolling copies from `BACKUP_KEEP` are the files to restore from.
