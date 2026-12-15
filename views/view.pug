@@ -19,7 +19,7 @@ block content
   script.
     var mapType = !{JSON.stringify(mapType)};
     var validTypes = !{JSON.stringify(validTypes)};
-    var scratchedObjects = !{JSON.stringify(scratchedObjects)};
+    var scratchedObjects = !{jsonForScript(scratchedObjects)};
 
   h1#title #{title}
 
@@ -51,12 +51,17 @@ block content
         th Name
         th Year
         th Dates
+        th Comment
         th Link
       each val in visitRows
         tr
           td #{val.name}
           td #{val.year}
-          td #{val.dates}
+          td
+            = val.dates
+            if val.transit
+              span.transit-mark Passing through
+          td= val.comment
           td
             if val.url
               a(href!=val.url target='_blank') !{val.url}

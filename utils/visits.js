@@ -5,6 +5,10 @@ import { inclusiveDays, isPlausibleYear, MAX_SPAN_DAYS, spanLimitMessage, yearRa
 // Same limits as controllers/index.js so a visit URL is accepted exactly
 // when a legacy scratch URL would be accepted.
 export const MAX_URL_LENGTH = 1024;
+export const MAX_COMMENT_LENGTH = 200;
+export const VISIT_TYPE_STAY = 'stay';
+export const VISIT_TYPE_TRANSIT = 'transit';
+
 const validatorURLOptions = {
   require_protocol: true
 };
@@ -37,18 +41,51 @@ export function yearFromISODate(iso) {
   return String(Number(iso.slice(0, 4)));
 }
 
-export function createVisit({ id, year = '', start = '', end = '', url = '' } = {}) {
+export function visitTypeLabel(type) {
+  return type === VISIT_TYPE_TRANSIT ? 'Passing through' : 'Stay';
+}
+
+// Collapse whitespace and cap a comment already in the database. The API
+// rejects an over-long comment instead of clipping it.
+export function repairStoredComment(value) {
+  if (typeof value !== 'string') return '';
+  const flat = value.replace(/\s+/g, ' ').trim();
+  if (flat.length <= MAX_COMMENT_LENGTH) return flat;
+  let out = '';
+  for (const point of Array.from(flat)) {
+    if (out.length + point.length > MAX_COMMENT_LENGTH) break;
+    out += point;
+  }
+  return out;
+}
+
+export function isTransit(visit) {
+  return Boolean(visit && visit.type === VISIT_TYPE_TRANSIT);
+}
+
+export function createVisit({ id, year = '', start = '', end = '', url = '', type = VISIT_TYPE_STAY, comment = '' } = {}) {
   return {
     id: id || randomUUID(),
     year: year || '',
     start: start || '',
     end: end || '',
-    url: url || ''
+    url: url || '',
+    type: type === VISIT_TYPE_TRANSIT ? VISIT_TYPE_TRANSIT : VISIT_TYPE_STAY,
+    comment: typeof comment === 'string' ? comment : ''
   };
 }
 
 // Mirrors the encoding in controllers/index.js so stored links render the
 // same way on the home page (href!=...).
+// Embed JSON inside a <script> block without letting a comment close the tag.
+export function jsonForScript(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 export function sanitizeInput(string) {
   const map = {
     '&': '&amp;',
@@ -68,6 +105,18 @@ function readString(value) {
   return value.trim();
 }
 
+// Omitted, null, or blank means stay. Any other non-string is rejected.
+function readType(value) {
+  if (value === undefined || value === null || value === '') return VISIT_TYPE_STAY;
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed || VISIT_TYPE_STAY;
+}
+
+function normalizeComment(value) {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Normalize one visit. Year-only visits are allowed. A start date sets the
  * year. An end date requires a start date and must be on or after it. A
@@ -79,8 +128,10 @@ export function validateVisitInput(input) {
   const startInput = readString(source.start);
   const endInput = readString(source.end);
   const urlInput = readString(source.url);
+  const commentInput = readString(source.comment);
+  const typeInput = readType(source.type);
 
-  if (yearInput === null || startInput === null || endInput === null || urlInput === null) {
+  if (yearInput === null || startInput === null || endInput === null || urlInput === null || commentInput === null || typeInput === null) {
     return { ok: false, message: 'Invalid data type' };
   }
 
@@ -130,6 +181,13 @@ export function validateVisitInput(input) {
   if (url.length > 0 && !validator.isURL(url, validatorURLOptions)) {
     return { ok: false, message: 'Invalid url' };
   }
+  if (typeInput !== VISIT_TYPE_STAY && typeInput !== VISIT_TYPE_TRANSIT) {
+    return { ok: false, message: 'Invalid visit type' };
+  }
+  const comment = normalizeComment(commentInput);
+  if (comment.length > MAX_COMMENT_LENGTH) {
+    return { ok: false, message: 'Comment is too long' };
+  }
 
   return {
     ok: true,
@@ -137,7 +195,9 @@ export function validateVisitInput(input) {
       year,
       start,
       end,
-      url
+      url,
+      type: typeInput,
+      comment
     }
   };
 }
@@ -235,7 +295,11 @@ export function homeVisitRows(entries, names = {}) {
         name,
         year: year || '—',
         dates: visit.start ? formatDateRange(visit) : (year ? `${year} (no exact dates)` : '—'),
-        url: visit.url || ''
+        url: visit.url || '',
+        type: isTransit(visit) ? VISIT_TYPE_TRANSIT : VISIT_TYPE_STAY,
+        typeLabel: visitTypeLabel(visit.type),
+        transit: isTransit(visit),
+        comment: typeof visit.comment === 'string' ? visit.comment : ''
       });
     }
   }

@@ -61,4 +61,6 @@ test('removal warning names how many visits will be deleted', () => {
   assert.equal(plan.method, 'POST');
   assert.equal(plan.body.start, '2019-06-01');
   assert.equal(plan.body.end, '2019-06-10');
+  assert.equal(plan.body.type, 'stay');
+  assert.equal(plan.body.comment, '');
 });

@@ -1,5 +1,5 @@
 import { mergedInclusiveDays } from './days.js';
-import { compareVisits, formatDateRange, parseISODate } from './visits.js';
+import { compareVisits, formatDateRange, isTransit, parseISODate, visitTypeLabel } from './visits.js';
 
 // Inclusive day count. A start date with no end date is one day.
 export function visitDurationDays(visit) {
@@ -73,6 +73,7 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
       if (!visit || typeof visit !== 'object') continue;
       const days = visitDurationDays(visit);
       const endYear = visit.end ? visit.end.slice(0, 4) : '';
+      const transit = isTransit(visit);
       flat.push({
         code: entry.code,
         name: (names && names[entry.code]) || entry.code || '',
@@ -81,11 +82,15 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
         start: visit.start || '',
         end: visit.end || '',
         url: visit.url || '',
+        type: transit ? 'transit' : 'stay',
+        typeLabel: visitTypeLabel(visit && visit.type),
+        transit,
+        comment: typeof visit.comment === 'string' ? visit.comment : '',
         days,
         crosses: Boolean(visit.start && endYear && endYear !== visit.start.slice(0, 4)),
         endYear,
         rangeLabel: formatDateRange(visit),
-        durationLabel: formatDuration(days)
+        durationLabel: transit ? '' : formatDuration(days)
       });
     }
   }
@@ -108,8 +113,10 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
 }
 
 // Totals for the timeline header. Days are unique calendar days across
-// dated visits, so two overlapping trips do not count the same day twice.
-// A tie for the longest trip goes to the earlier start date.
+// stays, so two overlapping trips do not count the same day twice.
+// Passing through is still a visit and still marks the country, and it
+// adds no days and cannot be the longest trip. A tie for the longest
+// stay goes to the earlier start date.
 export function timelineStats(visits) {
   const countries = new Set();
   const ranges = [];
@@ -117,6 +124,7 @@ export function timelineStats(visits) {
 
   for (const visit of visits || []) {
     if (visit && visit.code) countries.add(visit.code);
+    if (isTransit(visit)) continue;
     const count = visitDayCount(visit);
     if (!count) continue;
     ranges.push({ start: visit.start, end: visit.end || visit.start });
@@ -145,9 +153,10 @@ function visitDayCount(visit) {
   return visitDurationDays(visit);
 }
 
-// One row per country, most days first. Days are unique within that
-// country. A year-only visit adds to the visit count and sets undated,
-// and it does not invent any days.
+// One row per country, most days first. Days are unique stays inside
+// that country. Passing through adds a visit and no days. A year-only
+// visit adds to the visit count and sets undated, and it does not
+// invent any days.
 export function rankCountries(visits) {
   const byCode = new Map();
 
@@ -159,15 +168,17 @@ export function rankCountries(visits) {
         name: visit.name || visit.code,
         visits: 0,
         undated: false,
+        transit: false,
         ranges: []
       });
     }
     const row = byCode.get(visit.code);
     row.visits += 1;
     if (visit.name) row.name = visit.name;
+    if (isTransit(visit)) row.transit = true;
     if (!visit.start) {
       row.undated = true;
-    } else {
+    } else if (!isTransit(visit)) {
       row.ranges.push({ start: visit.start, end: visit.end || visit.start });
     }
   }
@@ -177,6 +188,7 @@ export function rankCountries(visits) {
     name: row.name,
     visits: row.visits,
     undated: row.undated,
+    transit: row.transit,
     days: mergedInclusiveDays(row.ranges)
   }));
   ranked.sort((a, b) => b.days - a.days || a.name.localeCompare(b.name) || a.code.localeCompare(b.code));

@@ -36,6 +36,8 @@ test('POST /scratch still validates and stores a single year and url', async () 
     assert.equal(created.body.scratched[0].visits.length, 1);
     assert.equal(created.body.scratched[0].visits[0].year, '2019');
     assert.equal(created.body.scratched[0].visits[0].start, '');
+    assert.equal(created.body.scratched[0].visits[0].type, 'stay');
+    assert.equal(created.body.scratched[0].visits[0].comment, '');
     const visitId = created.body.scratched[0].visits[0].id;
 
     const trimmed = await scratch(app.base, { ...france, year: '  2020 ', url: '  https://example.com/b  ' });

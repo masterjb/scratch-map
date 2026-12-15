@@ -38,6 +38,7 @@ block content
             dd= stats.longestDays ? `${stats.longestDays} days` : '—'
             if stats.longestLabel
               span.timeline-stat-note= stats.longestLabel
+      p.timeline-footnote Days away and the longest trip count stays only. Passing through still counts as a visit and as a country, and it adds no days.
 
       if ranking.length
         section.timeline-ranks(aria-label="Countries by days")
@@ -49,6 +50,8 @@ block content
                   +countryLabel(row)
                   if row.undated
                     span.timeline-tag Includes undated visits
+                  if row.transit && row.days === 0
+                    span.timeline-tag.timeline-tag-transit Passing through
                 div.timeline-rank-track
                   span.timeline-rank-bar(style=`width: ${row.share}%` aria-hidden="true")
                 p.timeline-rank-count
@@ -66,9 +69,11 @@ block content
             ol.timeline-notes
               each visit, index in group.visits
                 li.timeline-note(class=index % 2 === 0 ? 'note-left' : 'note-right')
-                  article.timeline-card
+                  article.timeline-card(class={'timeline-card-transit': visit.transit})
                     header.timeline-card-top
                       +countryLabel(visit)
+                      if visit.transit
+                        span.timeline-tag.timeline-tag-transit Passing through
                       if !visit.start
                         span.timeline-tag Undated
                       else if visit.crosses
@@ -77,5 +82,7 @@ block content
                       time= visit.rangeLabel
                       if visit.durationLabel
                         span.timeline-length= visit.durationLabel
+                    if visit.comment
+                      p.timeline-comment= visit.comment
                     if visit.url
                       a.timeline-album(href!=visit.url, target='_blank', rel='noopener noreferrer') Photos

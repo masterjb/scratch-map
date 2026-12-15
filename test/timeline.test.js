@@ -92,6 +92,61 @@ describe('country ranking', () => {
   });
 });
 
+describe('passing through', () => {
+  test('keeps the country and the visit, and leaves the days and the longest trip alone', () => {
+    const visits = [
+      { code: 'FR', name: 'France', type: 'stay', start: '2019-06-01', end: '2019-06-03', rangeLabel: '2019-06-01 – 2019-06-03', days: 3 },
+      { code: 'LU', name: 'Luxembourg', type: 'transit', start: '2019-06-01', end: '2019-06-20', rangeLabel: '2019-06-01 – 2019-06-20', days: 20 },
+      { code: 'AT', name: 'Austria', type: 'transit', start: '2019-07-01', end: '2019-07-01', rangeLabel: '2019-07-01', days: 1 }
+    ];
+    const stats = timelineStats(visits);
+    assert.equal(stats.countries, 3);
+    assert.equal(stats.visits, 3);
+    assert.equal(stats.days, 3);
+    assert.equal(stats.longestDays, 3);
+    assert.match(stats.longestLabel, /^France,/);
+
+    const ranked = rankCountries(visits);
+    assert.deepEqual(ranked.map((row) => [row.code, row.days, row.visits, row.transit]), [
+      ['FR', 3, 1, false],
+      ['AT', 0, 1, true],
+      ['LU', 0, 1, true]
+    ]);
+  });
+
+  test('a stay on the same days as a drive-through is counted once', () => {
+    const ranked = rankCountries([
+      { code: 'FR', name: 'France', type: 'stay', start: '2019-06-01', end: '2019-06-05' },
+      { code: 'FR', name: 'France', type: 'transit', start: '2019-06-01', end: '2019-06-20' }
+    ]);
+    assert.equal(ranked[0].days, 5);
+    assert.equal(ranked[0].visits, 2);
+    assert.equal(ranked[0].transit, true);
+  });
+
+  test('keeps the comment on the card and does not print a day count for a drive-through', () => {
+    const groups = buildTimeline([{
+      code: 'LU',
+      visits: [{
+        id: 'lu',
+        year: '2019',
+        start: '2019-07-01',
+        end: '2019-07-01',
+        url: '',
+        type: 'transit',
+        comment: '<i>drove through</i>'
+      }]
+    }], { LU: 'Luxembourg' }, 'newest');
+    const visit = groups[0].visits[0];
+    assert.equal(visit.transit, true);
+    assert.equal(visit.typeLabel, 'Passing through');
+    assert.equal(visit.comment, '<i>drove through</i>');
+    assert.equal(visit.durationLabel, '');
+    assert.equal(visit.days, 1);
+    assert.equal(visit.rangeLabel, '2019-07-01');
+  });
+});
+
 describe('grouping', () => {
   const entries = [
     {
@@ -258,6 +313,45 @@ test('timeline page lists world visits and skips other maps', async () => {
     const home = await fetch(`${app.base}/`);
     assert.equal(home.status, 200);
     assert.match(await home.text(), /href="\/timeline"/);
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('timeline shows a drive-through and leaves it out of the day totals', async () => {
+  const app = await startApp();
+  try {
+    const stay = await fetch(`${app.base}/api/visits/world/FR`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start: '2019-06-01', end: '2019-06-03', type: 'stay', comment: '' })
+    });
+    assert.equal(stay.status, 200);
+    const transit = await fetch(`${app.base}/api/visits/world/LU`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        start: '2019-06-01',
+        end: '2019-06-20',
+        type: 'transit',
+        comment: 'Drove through on the way to France'
+      })
+    });
+    assert.equal(transit.status, 200);
+
+    const html = await (await fetch(`${app.base}/timeline`)).text();
+    assert.match(html, /timeline-card-transit/);
+    assert.match(html, /Passing through/);
+    assert.match(html, /Drove through on the way to France/);
+    assert.match(html, /Days away and the longest trip count stays only/);
+    assert.match(html, /Days away[\s\S]{0,80}>3</);
+    assert.match(html, /Longest[\s\S]{0,120}>3 days</);
+    assert.match(html, /Countries[\s\S]{0,40}>2</);
+    const ranks = html.slice(html.indexOf('Countries by days'), html.indexOf('timeline-spine'));
+    assert.match(ranks, /France/);
+    assert.match(ranks, /Luxembourg/);
+    assert.match(ranks, /Passing through/);
+    assert.doesNotMatch(ranks, />20 days</);
   } finally {
     await app.cleanup();
   }

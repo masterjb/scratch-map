@@ -36,36 +36,28 @@ function findScratched(code) {
 }
 
 async function openInitialScratch(object) {
-  const slug = escapeHtml(object.name.toLowerCase());
   const saResponse = await Swal.fire({
     title: `Scratch ${object.name}?`,
     icon: 'question',
     target: getPopupTarget(),
-    width: 520,
+    width: 'min(520px, calc(100vw - 24px))',
     customClass: { popup: 'visits-popup' },
-    html:
-      `<label for="visit-year" class="swal2-input-label">Year you visited</label>` +
-      `<input id="visit-year" class="swal2-input" placeholder="${new Date().getFullYear()}" type="text" maxlength="4" style="width: -webkit-fill-available;">` +
-      `<label for="visit-start" class="swal2-input-label">Start date (optional)</label>` +
-      `<input id="visit-start" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
-      `<label for="visit-end" class="swal2-input-label">End date (optional)</label>` +
-      `<input id="visit-end" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
-      `<label for="visit-url" class="swal2-input-label">Link to Photo Album</label>` +
-      `<input id="visit-url" class="swal2-input" placeholder="https://cloud.mydomain.com/${slug}-trip-photos" type="url" style="width: -webkit-fill-available;">`,
+    html: visitFormFieldsHtml(`https://cloud.mydomain.com/${object.name.toLowerCase()}-trip-photos`),
     didOpen: () => {
       const yearInput = document.getElementById('visit-year');
       const startInput = document.getElementById('visit-start');
       startInput.addEventListener('change', () => {
         if (startInput.value) yearInput.value = String(Number(startInput.value.slice(0, 4)));
       });
+      bindCommentCounter();
     },
     preConfirm: () => readVisitForm(),
     showConfirmButton: true,
     showDenyButton: true,
     confirmButtonText: 'Yes',
     denyButtonText: 'No',
-    confirmButtonColor: '#4d9e1b',
-    denyButtonColor: '#f54b38'
+    confirmButtonColor: '#2f6b10',
+    denyButtonColor: '#9b2c1a'
   });
 
   if (!saResponse.isConfirmed) return;
@@ -86,13 +78,13 @@ async function openVisitManager(object) {
   const result = await Swal.fire({
     title: object.name,
     target: getPopupTarget(),
-    width: 560,
+    width: 'min(520px, calc(100vw - 24px))',
     customClass: { popup: 'visits-popup', htmlContainer: 'visits-popup-html' },
     html: visitManagerHtml(),
     focusConfirm: false,
     showConfirmButton: true,
     confirmButtonText: 'Done',
-    confirmButtonColor: '#4d9e1b',
+    confirmButtonColor: '#2f6b10',
     didOpen: () => {
       paintVisitList();
       const root = Swal.getHtmlContainer();
@@ -103,6 +95,7 @@ async function openVisitManager(object) {
           document.getElementById('visit-year').value = String(Number(startInput.value.slice(0, 4)));
         }
       });
+      bindCommentCounter();
       root.querySelectorAll('input').forEach((input) => {
         input.addEventListener('keydown', (event) => {
           if (event.key !== 'Enter') return;
@@ -135,7 +128,7 @@ async function openVisitManager(object) {
       showCancelButton: true,
       confirmButtonText: 'Remove',
       cancelButtonText: 'Cancel',
-      confirmButtonColor: '#f54b38',
+      confirmButtonColor: '#9b2c1a',
       focusCancel: true
     });
     if (confirmed.isConfirmed) {
@@ -162,6 +155,9 @@ async function openVisitManager(object) {
     document.getElementById('visit-start').value = visit ? (visit.start || '') : '';
     document.getElementById('visit-end').value = visit ? (visit.end || '') : '';
     document.getElementById('visit-url').value = visit ? decodeHtml(visit.url || '') : '';
+    document.getElementById('visit-type').value = visit && visit.type === 'transit' ? 'transit' : 'stay';
+    document.getElementById('visit-comment').value = visit ? (visit.comment || '') : '';
+    bindCommentCounter();
     document.getElementById('visit-message').textContent = '';
     setEditorOpen(true);
     document.getElementById('visit-year').focus();
@@ -229,44 +225,14 @@ function visitManagerHtml() {
     `<button type="button" id="visit-add" class="visit-add">Add visit</button>` +
     `<div id="visit-editor" hidden>` +
       `<input type="hidden" id="visit-id" value="">` +
-      `<label for="visit-year" class="swal2-input-label">Year you visited</label>` +
-      `<input id="visit-year" class="swal2-input" type="text" maxlength="4" style="width: -webkit-fill-available;">` +
-      `<label for="visit-start" class="swal2-input-label">Start date (optional)</label>` +
-      `<input id="visit-start" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
-      `<label for="visit-end" class="swal2-input-label">End date (optional)</label>` +
-      `<input id="visit-end" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
-      `<label for="visit-url" class="swal2-input-label">Link to Photo Album</label>` +
-      `<input id="visit-url" class="swal2-input" type="url" style="width: -webkit-fill-available;">` +
+      visitFormFieldsHtml() +
       `<div class="visit-editor-actions">` +
         `<button type="button" id="visit-save">Save visit</button>` +
         `<button type="button" id="visit-cancel">Cancel</button>` +
       `</div>` +
     `</div>` +
-    `<p id="visit-message" class="visit-message"></p>`
+    `<p id="visit-message" class="visit-message" role="alert"></p>`
   );
-}
-
-function renderVisitRows(visits) {
-  if (!visits.length) return '<p class="visit-empty">No visits yet.</p>';
-
-  return visits.map((visit) => {
-    const link = visit.url
-      ? `<a href="${visit.url}" target="_blank" rel="noopener noreferrer">Photos</a>`
-      : '';
-    return (
-      `<div class="visit-row">` +
-        `<div class="visit-row-main">` +
-          `<span class="visit-year">${escapeHtml(visit.year || '—')}</span>` +
-          `<span class="visit-range">${escapeHtml(formatRange(visit))}</span>` +
-        `</div>` +
-        `<div class="visit-row-actions">` +
-          link +
-          `<button type="button" data-action="edit" data-id="${escapeHtml(visit.id)}">Edit</button>` +
-          `<button type="button" data-action="delete" data-id="${escapeHtml(visit.id)}">Delete</button>` +
-        `</div>` +
-      `</div>`
-    );
-  }).join('');
 }
 
 function readVisitForm() {
@@ -274,14 +240,27 @@ function readVisitForm() {
     year: document.getElementById('visit-year').value.trim(),
     start: document.getElementById('visit-start').value.trim(),
     end: document.getElementById('visit-end').value.trim(),
-    url: document.getElementById('visit-url').value.trim()
+    url: document.getElementById('visit-url').value.trim(),
+    type: document.getElementById('visit-type').value,
+    comment: document.getElementById('visit-comment').value.trim()
   };
 }
 
-function formatRange(visit) {
-  if (!visit.start) return 'undated';
-  if (!visit.end || visit.end === visit.start) return visit.start;
-  return `${visit.start} – ${visit.end}`;
+function bindCommentCounter() {
+  const input = document.getElementById('visit-comment');
+  if (!input) return;
+  if (!input.dataset.countBound) {
+    input.dataset.countBound = '1';
+    input.addEventListener('input', paintCommentCounter);
+  }
+  paintCommentCounter();
+}
+
+function paintCommentCounter() {
+  const input = document.getElementById('visit-comment');
+  const count = document.getElementById('visit-comment-count');
+  if (!input || !count) return;
+  count.textContent = commentCountLabel(input.value);
 }
 
 async function postLegacyScratch(object, { scratch, year, url }) {
@@ -338,7 +317,9 @@ async function sendVisit(object, method, suffix, fields) {
         year: fields.year,
         start: fields.start,
         end: fields.end,
-        url: fields.url
+        url: fields.url,
+        type: fields.type || 'stay',
+        comment: fields.comment || ''
       });
     }
     const raw = await fetch(
@@ -378,15 +359,6 @@ function applyScratched(list) {
     objectGroups = objectClass.querySelectorAll(':scope > g');
   }
   renderScratched(objectGroups);
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 function decodeHtml(value) {

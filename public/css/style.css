@@ -151,6 +151,17 @@ html, body {
   background-color: #dddddd;
 }
 
+.transit-mark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px dashed #8a8478;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 @media screen and (max-width: 1150px) {
   .section-column {
     flex: 100%;

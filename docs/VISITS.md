@@ -17,14 +17,18 @@ Each entry in `scratched.<map>`:
       "year": "2019",
       "start": "2019-01-05",
       "end": "2019-01-08",
-      "url": "https:&#x2F;&#x2F;photos.example&#x2F;jan"
+      "url": "https:&#x2F;&#x2F;photos.example&#x2F;jan",
+      "type": "stay",
+      "comment": "Paris and Lyon"
     },
     {
       "id": "a91e...",
       "year": "2019",
-      "start": "",
-      "end": "",
-      "url": ""
+      "start": "2019-07-01",
+      "end": "2019-07-01",
+      "url": "",
+      "type": "transit",
+      "comment": ""
     }
   ]
 }
@@ -36,25 +40,31 @@ Each entry in `scratched.<map>`:
 - The year is the start date's year when `start` is set. A range that crosses New Year's Day stays on the start year (`2019-12-20`–`2020-01-09` is a 2019 visit).
 - The same year may appear on several visits.
 - `url` is optional and is stored with the same encoding as a legacy scratch link.
+- `type` is `stay` or `transit`. `stay` is the default and is labeled Stay. `transit` is labeled Passing through: a drive through the country without staying. Any other value is rejected. There are no further types.
+- `comment` is optional plain text. It is trimmed, internal whitespace is collapsed, and it cannot be longer than 200 characters. It is stored as text. Pages escape it, and it is never rendered as HTML. An empty string means there is no comment.
 - Entry-level `year` and `url` mirror the earliest visit (oldest year, then earliest start; undated visits in that year come after dated ones). An unmodified 1.2 app ignores `visits` and still shows that one year and link.
 
-The database `version` stays `"1.2"`. Upstream's unreleased develop branch plans to use `"1.3"` for a different shape (`visits[].date` as `MM-DD-YYYY`), so this change uses a separate flag, `visitsSchema: 1`, instead of taking `1.3`.
+The database `version` stays `"1.2"`. Upstream's unreleased develop branch plans to use `"1.3"` for a different shape (`visits[].date` as `MM-DD-YYYY`), so this change uses a separate flag, `visitsSchema`, instead of taking `1.3`. `visitsSchema: 1` means every scratched entry has a `visits` array. `visitsSchema: 2` means every visit in that shape also has `type` and `comment`.
 
 ## Migration
 
-On startup, any scratched entry that has no `visits` array is given one visit copied from its `year` and `url`. Dates are left blank. Existing `year` and `url` are not rewritten. The copy runs once; a later startup sees `visitsSchema: 1` and does nothing.
+On startup, any scratched entry that has no `visits` array is given one visit copied from its `year` and `url`. Dates are left blank. That visit is a stay with no comment. Existing `year` and `url` are not rewritten.
 
-Before the first conversion that adds visits, the current `db.json` is copied to `db.json.bak-<timestamp>` in `DATA_DIR`. Take your own backup of the Unraid appdata folder as well before upgrading the container.
+A visit that already exists and has no `type` becomes `stay`. A visit with no `comment` gets `""`. A comment that is only whitespace becomes `""`. A stored comment longer than 200 characters is clipped to 200. A visit upstream could not convert (it still has `date` and no `start` or `year`) is left unchanged. The copy runs once; a later startup sees `visitsSchema: 2` and does nothing unless a visit is still missing a valid type or comment.
+
+Before that rewrite, the current `db.json` is copied to `db.json.bak-<timestamp>` in `DATA_DIR`. `BACKUP_KEEP` still drops older copies. Take your own backup of the Unraid appdata folder as well before upgrading the container.
 
 ## `POST /scratch`
 
 The legacy body is unchanged: `type`, `code`, `scratch`, `year`, `url`. Validation messages and status codes are unchanged.
 
-- A new scratch also creates one undated visit for that year and link.
-- Updating a country that still has a single undated visit updates that visit and keeps its id.
+- A new scratch also creates one undated stay for that year and link, with no comment.
+- Updating a country that still has a single undated visit updates that visit's year and link and keeps its id, type, and comment.
 - Updating a country that already has dates or more than one visit does not change the `visits` array. The posted `year` and `url` are still written onto the entry, as in 1.2.
 
-The map popup uses `POST /scratch` for the first scratch and for removing a country. Adding, editing, and deleting later visits uses `/api/visits/:mapType/:code`.
+`GET`, `POST`, and `PUT /api/visits` include `type` and `comment`. An omitted type is `stay`. An omitted comment is stored as `""`. An unknown type, or a comment longer than 200 characters, answers `422` and writes nothing. The server checks this again even when the form already limited the field.
+
+The map popup posts a new visit, including the first scratch, to `/api/visits`. Removing a country still uses `POST /scratch`.
 
 ## Upstream develop format
 
@@ -62,13 +72,17 @@ The map popup uses `POST /scratch` for the first scratch and for removing a coun
 
 ## Timeline
 
-`/timeline` lists world-country visits as a journal, grouped by year, with totals for countries, visits, days away, and the longest trip. Under the totals, countries are ranked by days spent. Days inside one country are unique, so overlapping visits are not added twice. A year-only visit counts in the visit total and is marked as undated, and it adds no days. The list shows ten countries until `?ranks=all`. Newest first is the default; `?order=oldest` reverses the years and the dated visits inside each year. Undated visits stay at the bottom of their year either way. Visits with no year at all are grouped under "Undated" after every year. A range is listed under the year it started. Days away are unique calendar days across every country, so overlapping trips do not count the same day twice.
+`/timeline` lists visits for one map as a journal, grouped by year, with totals for countries, visits, days away, and the longest trip. Under the totals, countries are ranked by days spent. Days inside one country are unique, so overlapping stays are not added twice. A year-only visit counts in the visit total and is marked as undated, and it adds no days. The list shows ten countries until `?ranks=all`. Newest first is the default; `?order=oldest` reverses the years and the dated visits inside each year. Undated visits stay at the bottom of their year either way. Visits with no year at all are grouped under "Undated" after every year. A range is listed under the year it started. Days away are unique calendar days across every country, so overlapping trips do not count the same day twice.
+
+Passing through is listed on its own card, with a dashed marker and its comment. The card shows the dates and does not show a day count. Days away and the longest trip ignore those visits, including when a drive-through is longer than any stay or overlaps one. The visit total still includes them. Countries counts every country with at least one visit, including a country you only passed through: it is scratched on the map, so it counts as a country and shows in the ranking with no days. A country that also has a stay is ranked on the stay days only.
 
 Duration is inclusive. `2019-06-01` through `2019-06-21` is `21 days / 3 weeks`. A start date with no end date is `1 day`. Year-only visits are marked undated and have no duration. Visits on the other maps are not listed.
 
 ## Travel history
 
-`/history` is a compact table for forms that ask which countries were visited in a period. Presets are the last 3, 5, 7, or 10 years. A `from` date, and an optional `to` date, replace the preset, so a longer span is a link such as `/history?from=1998-01-01`. The default order is oldest first. A visit that only overlaps the period is included with its real dates. A year-only visit is included when that year meets the period, marked undated, and counted at the top. The page also lists the countries in order of first visit. `/history.csv` uses the same query and returns ISO dates. An invalid period is reported on the page and the last 5 years are shown. The CSV route answers `422` instead of guessing.
+`/history` is a compact table for forms that ask which countries were visited in a period. Presets are the last 3, 5, 7, or 10 years. A `from` date, and an optional `to` date, replace the preset, so a longer span is a link such as `/history?from=1998-01-01`. The default order is oldest first. A visit that only overlaps the period is included with its real dates. A year-only visit is included when that year meets the period, marked undated, and counted at the top. Passing through is included, with a Type column (`Stay` or `Passing through`) and a Comment column. The Days column is that visit's own length, not the timeline total. The page also lists the countries in order of first visit. `/history.csv` uses the same query and returns ISO dates, the full comment, and the same formula-injection guard as the other cells (a comment is quoted when it contains the separator, a quote, or a line break). The plain-text copy adds the same two columns. A comment longer than 40 characters is shortened there with an ellipsis so the columns still line up; the HTML table and the CSV keep the full text. An invalid period is reported on the page and the last 5 years are shown. The CSV route answers `422` instead of guessing.
+
+The home page and the share page list every visit. A drive-through is marked Passing through, and the comment is shown as text.
 
 ## Flags
 
