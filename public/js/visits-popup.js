@@ -161,7 +161,21 @@ async function openVisitManager(object) {
   });
 
   if (result.isConfirmed && result.value && result.value.unscratch) {
-    await postLegacyScratch(object, { scratch: false, year: '', url: '' });
+    const count = (findScratched(object.code) && findScratched(object.code).visits || []).length;
+    const confirmed = await Swal.fire({
+      title: 'Remove country?',
+      text: removalWarning(count),
+      icon: 'warning',
+      target: getPopupTarget(),
+      showCancelButton: true,
+      confirmButtonText: 'Remove',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#f54b38',
+      focusCancel: true
+    });
+    if (confirmed.isConfirmed) {
+      await postLegacyScratch(object, { scratch: false, year: '', url: '' });
+    }
   }
 
   function paintVisitList() {

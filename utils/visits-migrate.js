@@ -1,5 +1,6 @@
 import fs from 'fs';
 
+import { writeBackup } from './backup.js';
 import { createVisit } from './visits.js';
 
 /**
@@ -27,7 +28,7 @@ export function migrateVisitsIfNeeded(db, dbFile) {
 
   let backup = null;
   if (pending.length > 0 && dbFile && fs.existsSync(dbFile)) {
-    backup = backupDatabase(dbFile);
+    backup = writeBackup(dbFile);
   }
 
   for (const entry of pending) {
@@ -83,15 +84,3 @@ function warnIfDevelopVisits(data) {
   }
 }
 
-function backupDatabase(dbFile) {
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  let dest = `${dbFile}.bak-${stamp}`;
-  let suffix = 1;
-  while (fs.existsSync(dest)) {
-    dest = `${dbFile}.bak-${stamp}-${suffix}`;
-    suffix += 1;
-  }
-  fs.copyFileSync(dbFile, dest);
-  console.info(`scratch-map: backed up ${dbFile} to ${dest} before visits migration`);
-  return dest;
-}

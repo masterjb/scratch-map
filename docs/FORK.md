@@ -20,7 +20,7 @@ Back up the appdata folder that holds `db.json` before changing the image. Stop 
 
 In the existing scratch-map template, change the repository from `ad3m3r5/scratch-map` to `ghcr.io/masterjb/scratch-map` and the tag to `latest`, or pin `1.2.4` or a `sha-` tag. Leave the port, `DATA_DIR`, and the appdata volume as they are.
 
-On the first start, an old `{code, year, url}` database is converted in place. The previous file is kept beside it as `db.json.bak-<timestamp>`. The log line is `backed up ... before visits migration`. The database `version` stays `1.2`.
+On the first start, an old `{code, year, url}` database is converted in place. The previous file is kept beside it as `db.json.bak-<timestamp>`. The same backup runs before a country or a visit is deleted, and again when the newest backup is more than a day old. `BACKUP_KEEP` (default `10`) is how many of those files to retain in `DATA_DIR`. The database `version` stays `1.2`.
 
 ## Upstream Docker Hub workflows
 

@@ -1,4 +1,5 @@
-import { validTypes, getConnection } from '../utils/database.js';
+import { writeBackup } from '../utils/backup.js';
+import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
 import { buildTimeline, rankCountries, timelineStats } from '../utils/timeline.js';
 import {
   createVisit,
@@ -146,6 +147,7 @@ export const deleteVisit = (req, res) => {
     return res.status(422).json({ status: 422, message: 'Visit not found' });
   }
 
+  writeBackup(getDatabaseFile());
   entry.visits.splice(visitIndex, 1);
 
   let removed = false;

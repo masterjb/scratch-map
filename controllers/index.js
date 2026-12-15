@@ -2,7 +2,8 @@ import fs from 'fs';
 import path from "path";
 import validator from 'validator';
 
-import { validTypes, getConnection } from '../utils/database.js';
+import { writeBackup } from '../utils/backup.js';
+import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
 import { syncLegacyVisit } from '../utils/visits.js';
 
 const maxURLLength = 1024;
@@ -169,6 +170,7 @@ export const postScratch = (async (req, res, next) => {
       let objectIndex = scratched[req.body.type].findIndex(x => x.code == req.body.code.toUpperCase());
 
       if (objectIndex > -1) {
+        writeBackup(getDatabaseFile());
         scratched[req.body.type].splice(objectIndex, 1);
 
         getConnection().data.scratched = scratched;
