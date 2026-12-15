@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from "path";
 import { JSONFileSyncPreset } from 'lowdb/node'
 
+import { backupIfStale } from './backup.js';
+
 let db;
 let dbFile;
 
@@ -36,9 +38,11 @@ export const createConnection = async () => {
   updateDBMaps();
 
   db.write();
+  backupIfStale(dbFile);
 };
 
 export const getConnection = () => db;
+export const getDatabaseFile = () => dbFile;
 
 function checkDBVersion() {
   // add version for <none> or v1

@@ -2,18 +2,14 @@ import fs from 'fs';
 import path from "path";
 import validator from 'validator';
 
-import { validTypes, getConnection } from '../utils/database.js';
+import { writeBackup } from '../utils/backup.js';
+import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
+import { visitDateError } from '../utils/visit-dates.js';
 
 const maxURLLength = 2048;
 const validatorURLOptions = {
   require_protocol: true
 };
-const validatorDateOptions = {
-  strictMode: true,
-  delimiters: ['-', '/'],
-  format: 'MM-DD-YYYY'
-};
-
 // home page
 export const getHome = ((req, res, next) => {
   let dbData = getConnection().data;
@@ -154,8 +150,9 @@ export const postScratch = (async (req, res, next) => {
         let visit = req.body.visits[i];
 
         // date validity
-        if (visit.date.length > 0 && !isValidDate(visit.date, validatorDateOptions)) {
-          return res.status(422).json({ status: 422, message: 'Invalid date' }).send();
+        const dateMessage = visit.date.length > 0 ? visitDateError(visit.date) : '';
+        if (dateMessage) {
+          return res.status(422).json({ status: 422, message: dateMessage }).send();
           // url length
         } else if (visit.url.length < 0 || visit.url.length > maxURLLength) {
           return res.status(422).json({ status: 422, message: 'Invalid url length' }).send();
@@ -207,6 +204,7 @@ export const postScratch = (async (req, res, next) => {
       let objectIndex = scratched[req.body.type].findIndex(x => x.code == req.body.code.toUpperCase());
 
       if (objectIndex > -1) {
+        writeBackup(getDatabaseFile());
         scratched[req.body.type].splice(objectIndex, 1);
 
         getConnection().data.scratched = scratched;
@@ -251,21 +249,3 @@ function sanitizeInput(string) {
   return string.replace(reg, (match)=>(map[match]));
 }
 
-function isValidDate(date) {
-  let isValid = true;
-
-  if (date.length == 10) {
-    isValid = validator.isDate(date, validatorDateOptions)
-  } else if (date.length == 23) {
-    let dates = date.split(" - ");
-    dates.forEach((singleDate) => {
-      if (!validator.isDate(singleDate, validatorDateOptions)) {
-        isValid = false;
-      }
-    });
-  } else {
-    isValid = false;
-  }
-
-  return isValid;
-}

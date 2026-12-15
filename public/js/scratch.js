@@ -367,6 +367,22 @@ async function clickObject(e) {
       title: 'An unknown error has occurred'
     });
   } else if (saResponse.isConfirmed) {
+    if (keepScratched === false) {
+      const count = (object.visits || []).length;
+      const label = count === 1 ? '1 visit' : `${count} visits`;
+      const confirmed = await Swal.fire({
+        title: 'Remove country?',
+        text: `Remove this country and its ${label}? This cannot be undone.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Remove',
+        cancelButtonText: 'Cancel',
+        confirmButtonColor: '#f54b38',
+        focusCancel: true
+      });
+      if (!confirmed.isConfirmed) return;
+    }
+
     const rawResponse = await fetch('/scratch', {
       method: 'POST',
       headers: {

@@ -14,6 +14,11 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Fixed
+- A visit date must use a year from 1900 through ten years ahead, the end must be on or after the start, and one visit cannot be longer than 1098 days. `01-01-0100 - 12-31-9999` is rejected instead of being stored.
+- Unchecking the scratched box asks before every visit on that country is deleted, and the prompt says how many.
+- `db.json` is copied before that delete and about once a day. `BACKUP_KEEP` (default 10) drops older `db.json.bak-*` copies.
+
 ### Planned
 - Authentication
   - Local
