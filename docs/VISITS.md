@@ -68,3 +68,7 @@ Duration is inclusive. `2019-06-01` through `2019-06-21` is `21 days / 3 weeks`.
 ## Travel history
 
 `/history` is a compact table for forms that ask which countries were visited in a period. Presets are the last 3, 5, 7, or 10 years. A `from` date, and an optional `to` date, replace the preset, so a longer span is a link such as `/history?from=1998-01-01`. The default order is oldest first. A visit that only overlaps the period is included with its real dates. A year-only visit is included when that year meets the period, marked undated, and counted at the top. The page also lists the countries in order of first visit. `/history.csv` uses the same query and returns ISO dates. An invalid period is reported on the page and the last 5 years are shown. The CSV route answers `422` instead of guessing.
+
+## Flags
+
+Timeline cards, the country ranking, and the travel-history table use the same flag. The files in `public/images/flags/` are the 4×3 SVGs from [flag-icons](https://github.com/lipis/flag-icons) 7.8.0, one per world-map code, kept in the repository so the page does not fetch them from a network. They are MIT licensed; the notice is `public/images/flags/LICENSE`. A code with no file is shown as the two-letter badge instead.

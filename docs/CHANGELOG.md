@@ -22,6 +22,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - Existing `{code, year, url}` data is migrated on startup (timestamped `db.json` backup, database version stays `1.2`)
   - Travel timeline at `/timeline` for world-country visits, grouped by year, with trip totals and a ranking of countries by days away
   - Travel history at `/history` for a chosen period, with a plain table, copy, CSV, and print view
+  - A flag for every world-map country on the timeline, ranking, and travel history. A country code badge is used when no flag file exists.
   - See [VISITS](./VISITS.md)
 
 ### Planned

@@ -100,6 +100,8 @@ export function historyToCsv(rows) {
   return `${lines.join('\r\n')}\r\n`;
 }
 
+const PLAIN_TEXT_GAP = '  ';
+
 export function historyPlainText({ period, countries, undatedCount, rows }) {
   const lines = [
     `Travel history ${period.from} to ${period.to}`,
@@ -109,12 +111,34 @@ export function historyPlainText({ period, countries, undatedCount, rows }) {
       ? `${undatedCount === 1 ? '1 undated visit' : `${undatedCount} undated visits`}. Complete the dates before using this on a form.`
       : 'No undated visits.',
     '',
-    'Country\tFrom\tTo\tDays'
+    alignedTable(
+      ['Country', 'From', 'To', 'Days'],
+      (rows || []).map((row) => [row.name, row.fromLabel, row.toLabel, row.daysLabel])
+    )
   ];
-  for (const row of rows) {
-    lines.push([row.name, row.fromLabel, row.toLabel, row.daysLabel].join('\t'));
-  }
   return `${lines.join('\n')}\n`;
+}
+
+function alignedTable(header, data) {
+  const widths = header.map((cell, index) => {
+    let width = codePointLength(cell);
+    for (const row of data) width = Math.max(width, codePointLength(row[index]));
+    return width;
+  });
+  return [header, ...data].map((cells) => cells.map((cell, index) => {
+    if (index === cells.length - 1) return String(cell ?? '');
+    return padCodePoints(cell, widths[index]);
+  }).join(PLAIN_TEXT_GAP)).join('\n');
+}
+
+function padCodePoints(value, width) {
+  const text = String(value ?? '');
+  const extra = width - codePointLength(text);
+  return extra > 0 ? text + ' '.repeat(extra) : text;
+}
+
+function codePointLength(value) {
+  return Array.from(String(value ?? '')).length;
 }
 
 export function historyHref({ years, from, to, order, csv = false } = {}) {

@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   buildHistory,
+  historyPlainText,
   historyToCsv,
   resolvePeriod
 } from '../utils/history.js';
@@ -106,6 +107,77 @@ describe('buildHistory', () => {
     assert.ok(span.rows[0].start >= span.rows.at(-1).start || span.rows[0].undated || span.rows.at(-1).undated);
   });
 });
+
+describe('historyPlainText', () => {
+  test('pads columns to the longest cell, including a long name and an undated row', () => {
+    const congo = 'Democratic Republic of the Congo';
+    const emirates = 'United Arab Emirates';
+    const ivory = 'Côte d\'Ivoire';
+    const surrogate = `WXYZ${String.fromCodePoint(0x1F1E6, 0x1F1EA)}`;
+    assert.equal(Array.from(surrogate).length, 6);
+    assert.equal(surrogate.length, 8);
+
+    const text = historyPlainText({
+      period: { from: '2016-01-01', to: '2026-12-15' },
+      countries: [{ name: congo }, { name: emirates }, { name: ivory }, { name: surrogate }],
+      undatedCount: 1,
+      rows: [
+        { name: emirates, fromLabel: 'Undated', toLabel: '—', daysLabel: '—' },
+        { name: congo, fromLabel: '2019-01-05', toLabel: '2019-01-18', daysLabel: '14' },
+        { name: ivory, fromLabel: '2020-02-01', toLabel: '2020-02-01', daysLabel: '1' },
+        { name: surrogate, fromLabel: '2021-06-01', toLabel: '2021-06-03', daysLabel: '3' }
+      ]
+    });
+
+    const table = text.trimEnd().split('\n').slice(-5);
+    const header = ['Country', 'From', 'To', 'Days'];
+    const body = [
+      ['United Arab Emirates', 'Undated', '—', '—'],
+      [congo, '2019-01-05', '2019-01-18', '14'],
+      [ivory, '2020-02-01', '2020-02-01', '1'],
+      [surrogate, '2021-06-01', '2021-06-03', '3']
+    ];
+    const widths = header.map((cell, index) => Math.max(
+      Array.from(cell).length,
+      ...body.map((row) => Array.from(String(row[index])).length)
+    ));
+    assert.equal(widths[0], Array.from(congo).length);
+    assert.ok(widths[0] > Array.from(emirates).length);
+
+    const starts = [];
+    let cursor = 0;
+    for (let index = 0; index < header.length; index += 1) {
+      starts.push(cursor);
+      cursor += widths[index] + 2;
+    }
+    for (const line of table) {
+      const points = Array.from(line);
+      header.forEach((cell, index) => {
+        const slice = points.slice(starts[index], starts[index] + widths[index]).join('');
+        const raw = index === header.length - 1
+          ? points.slice(starts[index]).join('')
+          : slice;
+        assert.equal(raw.trimEnd(), index === 0 ? lineStartsWithName(line, body, cell) : expectCell(line, body, index, cell));
+      });
+    }
+
+    const emiratesLine = table.find((line) => line.startsWith(emirates));
+    const congoLine = table.find((line) => line.startsWith(congo));
+    assert.equal(emiratesLine.indexOf('Undated'), congoLine.indexOf('2019-01-05'));
+    assert.equal(emiratesLine.indexOf('—'), congoLine.indexOf('2019-01-18'));
+    assert.doesNotMatch(text, /\t/);
+  });
+});
+
+function lineStartsWithName(line, body, headerCell) {
+  if (line.startsWith('Country')) return headerCell;
+  return body.find((row) => line.startsWith(row[0]))[0];
+}
+
+function expectCell(line, body, index, headerCell) {
+  if (line.startsWith('Country')) return headerCell;
+  return body.find((row) => line.startsWith(row[0]))[index];
+}
 
 describe('historyToCsv', () => {
   test('writes headers, ISO dates, and escaped cells', () => {

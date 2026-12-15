@@ -263,10 +263,12 @@
   flex: 0 0 auto;
 }
 
+.flag img,
 .flag svg {
   display: block;
   width: 24px;
   height: 16px;
+  object-fit: cover;
 }
 
 .flag-code {
