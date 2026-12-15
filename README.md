@@ -70,6 +70,12 @@
 
 <br />
 
+## Fork
+
+Multiple visits per country and the `/timeline` page are documented in [VISITS](docs/VISITS.md). Image, Unraid, backup, and merging upstream are in [FORK](docs/FORK.md).
+
+<br />
+
 ## Credits
 
 ### Libraries
