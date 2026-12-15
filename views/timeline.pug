@@ -35,7 +35,7 @@ block content
             dd= stats.days
           div
             dt Longest
-            dd #{stats.longestDays} days
+            dd= stats.longestDays ? `${stats.longestDays} days` : '—'
             if stats.longestLabel
               span.timeline-stat-note= stats.longestLabel
 
@@ -52,7 +52,7 @@ block content
                 div.timeline-rank-track
                   span.timeline-rank-bar(style=`width: ${row.share}%` aria-hidden="true")
                 p.timeline-rank-count
-                  span= row.days === 1 ? '1 day' : `${row.days} days`
+                  span= row.days === 0 ? '—' : row.days === 1 ? '1 day' : `${row.days} days`
                   span= row.visits === 1 ? '1 visit' : `${row.visits} visits`
           if ranking.length > 10
             a.timeline-ranks-toggle(href=ranksHref)= ranks === 'all' ? 'Show top 10' : `Show all ${ranking.length}`

@@ -91,7 +91,7 @@ describe('buildHistory', () => {
     assert.equal(spain.fromLabel, '2019-12-20');
     assert.equal(spain.toLabel, '2020-01-09');
     assert.equal(spain.daysLabel, '21');
-    assert.match(spain.outside, /Starts before/);
+    assert.match(spain.note, /Starts before/);
     assert.equal(history.rows.find((row) => row.id === 'fr-jun'), undefined);
     assert.equal(history.rows.find((row) => row.id === 'nl').daysLabel, '1');
 

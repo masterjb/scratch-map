@@ -67,7 +67,6 @@ export function buildHistory(entries, names, period, order = 'oldest') {
       fromLabel: yearOnly ? `${year} (no exact dates)` : undated ? 'Undated' : visit.start,
       toLabel: undated ? '—' : end,
       daysLabel: undated || visit.days == null ? '—' : String(visit.days),
-      outside: undated ? '' : outsideNote(visit.start, end, period.from, period.to),
       note: yearOnly
         ? `${year} (no exact dates)`
         : undated

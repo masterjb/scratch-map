@@ -84,10 +84,8 @@ block content
                 td= row.yearLabel
                 td
                   = row.fromLabel
-                  if row.outside
-                    span.history-note= row.outside
-                  if row.undated
-                    span.history-note Dates must be completed for forms
+                  if row.note && !row.yearOnly
+                    span.history-note= row.note
                 td= row.toLabel
                 td= row.daysLabel
 
