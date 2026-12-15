@@ -8,8 +8,10 @@ import {
   getView,
   postScratch
 } from '../controllers/index.js';
+import { getTimeline } from '../controllers/timeline.js';
 
 router.get('/', getHome);
+router.get('/timeline', getTimeline);
 router.get('/map/:mapType', getMap);
 if (global.ENABLE_SHARE) router.get('/view/:mapType', getView);
 router.post('/scratch', postScratch);

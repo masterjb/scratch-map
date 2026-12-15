@@ -14,6 +14,9 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Added
+- `/timeline` lists 1.3 visits for one map (`?map=`, default world), grouped by start year, with country, visit, day, and longest-trip totals and a countries-by-days ranking. Overlapping days are counted once. Dates stay `MM-DD-YYYY`.
+
 ### Planned
 - Authentication
   - Local

@@ -1,0 +1,65 @@
+extends layout
+
+block content
+  link(rel='stylesheet', href='/css/timeline.css')
+
+  main.timeline-page
+    h1#title Timeline
+    p Visits on one map, grouped by the year they started. Dates stay in MM-DD-YYYY.
+    if mapError
+      p(role='alert') #{mapError} Showing the world map instead.
+    nav.timeline-maps(aria-label='Map')
+      each item in maps
+        a(href=item.href class={active: item.active})= item.label
+    p
+      a(href=newestHref class={active: order === 'newest'}) Newest first
+      |  
+      a(href=oldestHref class={active: order === 'oldest'}) Oldest first
+
+    if groups.length === 0
+      p No visits yet.
+    else
+      section(aria-label='Trip totals')
+        dl.timeline-stats
+          div
+            dt Countries
+            dd= stats.countries
+          div
+            dt Visits
+            dd= stats.visits
+          div
+            dt Days away
+            dd= stats.days
+          div
+            dt Longest
+            dd= stats.longestDays ? `${stats.longestDays} days` : '—'
+            if stats.longestLabel
+              span.timeline-note= stats.longestLabel
+
+      if ranking.length
+        h2 Countries by days
+        ol
+          each row in ranking
+            li
+              = row.name
+              |  
+              = row.days === 0 ? '—' : row.days === 1 ? '1 day' : `${row.days} days`
+              if row.undated
+                span.timeline-note  includes undated
+        if rankingHasMore
+          p
+            a(href=ranksHref) Show all
+
+      each group in groups
+        h2= group.year
+        ul.timeline-visits
+          each visit in group.visits
+            li
+              strong= visit.name
+              |  
+              = visit.undated ? 'Undated' : visit.date
+              if visit.days
+                |  (#{visit.days} days)
+              if visit.url
+                |  
+                a(href!=visit.url target='_blank') Photos
