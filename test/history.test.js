@@ -5,7 +5,8 @@ import {
   buildHistory,
   historyPlainText,
   historyToCsv,
-  resolvePeriod
+  resolvePeriod,
+  todayISO
 } from '../utils/history.js';
 import { startApp } from './helpers.js';
 
@@ -42,6 +43,12 @@ function book() {
     }
   ];
 }
+
+test('today follows the container timezone instead of UTC', () => {
+  const instant = new Date('2026-12-15T23:30:00Z');
+  assert.equal(todayISO(instant, 'UTC'), '2026-12-15');
+  assert.equal(todayISO(instant, 'Europe/Berlin'), '2026-12-16');
+});
 
 describe('resolvePeriod', () => {
   const today = '2026-12-15';

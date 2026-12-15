@@ -1,10 +1,11 @@
+import { localISODate } from './days.js';
 import { parseISODate } from './visits.js';
 import { buildTimeline, orderVisits, visitDurationDays } from './timeline.js';
 
 const DEFAULT_PRESET = 5;
 
-export function todayISO(now = new Date()) {
-  return now.toISOString().slice(0, 10);
+export function todayISO(now = new Date(), timeZone = process.env.TZ) {
+  return localISODate(now, timeZone);
 }
 
 /**
