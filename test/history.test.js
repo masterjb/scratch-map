@@ -238,6 +238,15 @@ test('history page and csv export', async () => {
     assert.match(body, /France,FR,2019-06-01,2019-06-21,21,/);
     assert.match(body, /Undated\. Complete the dates/);
 
+    const states = await fetch(`${app.base}/history?map=united-states-of-america&from=2019-01-01&to=2019-12-31`);
+    const statesHtml = await states.text();
+    assert.match(statesHtml, /California/);
+    assert.doesNotMatch(statesHtml, /\/images\/flags\/ca\.svg/);
+    const statesCsv = await fetch(`${app.base}/history.csv?map=united-states-of-america&from=2019-01-01&to=2019-12-31`);
+    assert.match(await statesCsv.text(), /California,CA,/);
+    const badMap = await fetch(`${app.base}/history.csv?map=nope`);
+    assert.equal(badMap.status, 422);
+
     const rejected = await fetch(`${app.base}/history.csv?years=28`);
     assert.equal(rejected.status, 422);
     assert.match(await rejected.text(), /Invalid year preset/);

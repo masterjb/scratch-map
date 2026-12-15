@@ -12,12 +12,13 @@
   text-align: center;
 }
 
-.timeline-toolbar {
+.timeline-toolbar,
+.timeline-maps {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 
 .timeline-toggle {

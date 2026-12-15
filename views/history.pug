@@ -6,7 +6,10 @@ block content
 
   main.history-page
     h1#title Travel history
-    p.history-intro Countries visited on the world map, for forms that ask about a period of time.
+    p.history-intro Visits on one map, for forms that ask about a period of time.
+    nav.history-presets(aria-label='Map')
+      each item in maps
+        a.history-preset(href=item.href class={active: item.active} aria-current=item.active ? 'true' : undefined)= item.label
 
     if error
       p.history-error(role='alert') #{error} Showing the last 5 years instead.

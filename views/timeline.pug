@@ -6,7 +6,12 @@ block content
 
   main.timeline-page
     h1#title Timeline
-    p.timeline-intro World map visits, grouped by the year they started.
+    p.timeline-intro Visits for one map, grouped by the year they started.
+    if mapError
+      p.timeline-intro(role='alert') #{mapError} Showing the world map instead.
+    nav.timeline-maps(aria-label='Map')
+      each item in maps
+        a.timeline-toggle(href=item.href class={active: item.active} aria-current=item.active ? 'true' : undefined)= item.label
 
     div.timeline-toolbar(data-order=order)
       a.timeline-toggle(href=newestHref, class={active: order === 'newest'}) Newest first

@@ -209,6 +209,11 @@ test('timeline page lists world visits and skips other maps', async () => {
     assert.match(newest, /Countries[\s\S]{0,40}3/);
     assert.match(newest, /Continues into 2020/);
     assert.doesNotMatch(newest, /California/);
+    const states = await (await fetch(`${app.base}/timeline?map=united-states-of-america`)).text();
+    assert.match(states, /California/);
+    assert.doesNotMatch(states, /\/images\/flags\/ca\.svg/);
+    const badMap = await (await fetch(`${app.base}/timeline?map=nope`)).text();
+    assert.match(badMap, /Invalid map/);
     const spine = newest.slice(newest.indexOf('timeline-spine'));
     assert.ok(spine.indexOf('2019-12-20') < spine.indexOf('2019-06-01'));
     assert.ok(spine.indexOf('2019-06-01') < spine.indexOf('2019-01-05'));

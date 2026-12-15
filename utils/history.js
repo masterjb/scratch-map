@@ -141,8 +141,9 @@ function codePointLength(value) {
   return Array.from(String(value ?? '')).length;
 }
 
-export function historyHref({ years, from, to, order, csv = false } = {}) {
+export function historyHref({ years, from, to, order, map, csv = false } = {}) {
   const params = new URLSearchParams();
+  if (map && map !== 'world') params.set('map', map);
   if (from) {
     params.set('from', from);
     if (to) params.set('to', to);
