@@ -42,6 +42,11 @@ async function clickObject(e) {
   e.stopPropagation();
   e.preventDefault();
 
+  // Multi-visit UI lives in visits-popup.js so this file stays close to upstream.
+  if (typeof openVisitsPopup === 'function') {
+    return openVisitsPopup(e);
+  }
+
   let object = {
     code: '',
     name: '',

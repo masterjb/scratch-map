@@ -8,10 +8,20 @@ import {
   getView,
   postScratch
 } from '../controllers/index.js';
+import {
+  getVisits,
+  postVisit,
+  putVisit,
+  deleteVisit
+} from '../controllers/visits.js';
 
 router.get('/', getHome);
 router.get('/map/:mapType', getMap);
 if (global.ENABLE_SHARE) router.get('/view/:mapType', getView);
 router.post('/scratch', postScratch);
+router.get('/api/visits/:mapType/:code', getVisits);
+router.post('/api/visits/:mapType/:code', postVisit);
+router.put('/api/visits/:mapType/:code/:visitId', putVisit);
+router.delete('/api/visits/:mapType/:code/:visitId', deleteVisit);
 
 export default router;

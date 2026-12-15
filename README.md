@@ -42,6 +42,7 @@
   - Italian Map
   - Date Traveled To Location
   - Link a Photo Album URL to a Scratch
+  - Multiple visits per country, each with a year, an optional date range, and its own photo link
 
 <br />
 

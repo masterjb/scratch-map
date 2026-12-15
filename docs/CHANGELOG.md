@@ -15,11 +15,17 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Added
+- Multiple visits per scratched country
+  - Each visit stores a year, an optional `YYYY-MM-DD` start/end, and its own photo link
+  - The same year can be used more than once
+  - Existing `{code, year, url}` data is migrated on startup (timestamped `db.json` backup, database version stays `1.2`)
+  - See [VISITS](./VISITS.md)
+
 ### Planned
 - Authentication
   - Local
   - OAuth2
-- Multi-Visit Support
 - "Home" country tagging
 - Full date-picker rather than just "Year"
 

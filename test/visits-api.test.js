@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { readDb, startApp } from './helpers.js';
+
+async function postVisit(base, type, code, body) {
+  const response = await fetch(`${base}/api/visits/${type}/${code}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return { status: response.status, body: await response.json() };
+}
+
+test('adds, lists, edits, and deletes several visits in one year', async () => {
+  const app = await startApp();
+  try {
+    const first = await postVisit(app.base, 'world', 'fr', {
+      year: '2019',
+      start: '2019-06-01',
+      end: '2019-06-21',
+      url: 'https://photos.example/june'
+    });
+    assert.equal(first.status, 200);
+    assert.equal(first.body.entry.year, '2019');
+    assert.match(first.body.entry.url, /photos\.example/);
+    assert.equal(first.body.entry.visits[0].start, '2019-06-01');
+    assert.equal(first.body.entry.visits[0].end, '2019-06-21');
+
+    const second = await postVisit(app.base, 'world', 'FR', {
+      year: '',
+      start: '2019-01-05',
+      end: '2019-01-08',
+      url: 'https://photos.example/jan'
+    });
+    assert.equal(second.status, 200);
+    assert.equal(second.body.entry.visits.length, 2);
+    assert.equal(second.body.entry.year, '2019');
+    assert.match(second.body.entry.url, /jan/);
+
+    const third = await postVisit(app.base, 'world', 'FR', {
+      year: '2019',
+      start: '',
+      end: '',
+      url: ''
+    });
+    assert.equal(third.status, 200);
+    assert.equal(third.body.entry.visits.length, 3);
+    const undated = third.body.entry.visits.find((visit) => !visit.start);
+    assert.equal(undated.year, '2019');
+
+    const crossYear = await postVisit(app.base, 'world', 'DE', {
+      start: '2019-12-20',
+      end: '2020-01-09',
+      url: ''
+    });
+    assert.equal(crossYear.body.entry.visits[0].year, '2019');
+
+    const state = await postVisit(app.base, 'united-states-of-america', 'CA', {
+      year: '2022',
+      url: ''
+    });
+    assert.equal(state.status, 200);
+    assert.equal(state.body.entry.code, 'CA');
+
+    const listed = await fetch(`${app.base}/api/visits/world/FR`);
+    const listedBody = await listed.json();
+    assert.equal(listed.status, 200);
+    assert.equal(listedBody.visits.length, 3);
+
+    const june = listedBody.visits.find((visit) => visit.start === '2019-06-01');
+    const edited = await fetch(`${app.base}/api/visits/world/FR/${june.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        start: '2019-07-01',
+        end: '2019-07-04',
+        url: 'https://photos.example/july'
+      })
+    });
+    const editedBody = await edited.json();
+    assert.equal(edited.status, 200);
+    const july = editedBody.entry.visits.find((visit) => visit.id === june.id);
+    assert.equal(july.start, '2019-07-01');
+    assert.equal(july.year, '2019');
+    assert.match(july.url, /july/);
+
+    const removed = await fetch(`${app.base}/api/visits/world/FR/${undated.id}`, { method: 'DELETE' });
+    const removedBody = await removed.json();
+    assert.equal(removed.status, 200);
+    assert.equal(removedBody.removed, false);
+    assert.equal(removedBody.entry.visits.length, 2);
+
+    const map = await fetch(`${app.base}/map/world`);
+    const html = await map.text();
+    assert.match(html, /"code":"FR"/);
+    assert.match(html, /"code":"DE"/);
+
+    const stored = await readDb(app.dir);
+    assert.equal(stored.version, '1.2');
+    assert.equal(stored.visitsSchema, 1);
+    assert.equal(stored.scratched.world.length, 2);
+    assert.equal(stored.scratched['united-states-of-america'][0].code, 'CA');
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('rejects invalid visit input and unknown ids without writing them', async () => {
+  const app = await startApp();
+  try {
+    const seeded = await postVisit(app.base, 'world', 'FR', {
+      start: '2019-06-01',
+      end: '2019-06-03',
+      url: 'https://photos.example/ok'
+    });
+    const id = seeded.body.entry.visits[0].id;
+
+    const cases = [
+      [{ start: '2019-06-10', end: '2019-06-01' }, 'End date must be on or after the start date'],
+      [{ end: '2019-06-02' }, 'End date requires a start date'],
+      [{ start: '2019-02-31' }, 'Invalid start date'],
+      [{ year: '2018', start: '2019-06-01' }, 'Year must match the start date'],
+      [{ year: '2019', url: 'not a url' }, 'Invalid url'],
+      [{ year: 2019 }, 'Invalid data type'],
+      [{ year: '123456' }, 'Invalid year length']
+    ];
+
+    for (const [body, message] of cases) {
+      const response = await postVisit(app.base, 'world', 'DE', body);
+      assert.equal(response.status, 422, message);
+      assert.equal(response.body.message, message);
+    }
+
+    const badType = await postVisit(app.base, 'nope', 'FR', { year: '2019' });
+    assert.equal(badType.status, 422);
+    assert.equal(badType.body.message, 'Invalid object type');
+
+    const badCode = await postVisit(app.base, 'world', 'ZZ', { year: '2019' });
+    assert.equal(badCode.status, 422);
+    assert.equal(badCode.body.message, 'Invalid object code');
+
+    const missing = await fetch(`${app.base}/api/visits/world/FR/missing-id`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year: '2020' })
+    });
+    assert.equal(missing.status, 422);
+    assert.equal((await missing.json()).message, 'Visit not found');
+
+    const badId = await fetch(`${app.base}/api/visits/world/FR/!!!`, { method: 'DELETE' });
+    assert.equal(badId.status, 422);
+
+    const unchanged = await fetch(`${app.base}/api/visits/world/FR`);
+    const still = await unchanged.json();
+    assert.equal(still.visits.length, 1);
+    assert.equal(still.visits[0].id, id);
+    assert.equal(still.visits[0].start, '2019-06-01');
+
+    const empty = await fetch(`${app.base}/api/visits/world/JP`);
+    assert.equal(empty.status, 200);
+    assert.equal((await empty.json()).entry, null);
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('deleting the last visit unscratches the country', async () => {
+  const app = await startApp();
+  try {
+    const created = await postVisit(app.base, 'world', 'FR', { year: '2019', url: '' });
+    const id = created.body.entry.visits[0].id;
+    const removed = await fetch(`${app.base}/api/visits/world/FR/${id}`, { method: 'DELETE' });
+    const body = await removed.json();
+    assert.equal(body.removed, true);
+    assert.equal(body.entry, null);
+    assert.equal(body.scratched.find((entry) => entry.code === 'FR'), undefined);
+
+    const map = await fetch(`${app.base}/map/world`);
+    const html = await map.text();
+    assert.doesNotMatch(html, /"code":"FR"/);
+  } finally {
+    await app.cleanup();
+  }
+});
