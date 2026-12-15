@@ -44,6 +44,23 @@ block content
       )
         !=mapSVG
 
+  if visitRows && visitRows.length
+    h2.table-title Visits (#{visitRows.length})
+    table.section-table
+      tr
+        th Name
+        th Year
+        th Dates
+        th Link
+      each val in visitRows
+        tr
+          td #{val.name}
+          td #{val.year}
+          td #{val.dates}
+          td
+            if val.url
+              a(href!=val.url target='_blank') !{val.url}
+
   script
     include ../public/js/view.js
 

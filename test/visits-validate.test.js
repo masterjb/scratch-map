@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  compareVisits,
   createVisit,
+  homeVisitRows,
   refreshMirror,
   syncLegacyVisit,
   validateVisitInput
@@ -40,7 +42,9 @@ describe('validateVisitInput', () => {
 
   test('accepts equal start and end and a leap day', () => {
     assert.equal(validateVisitInput({ start: '2020-02-29', end: '2020-02-29' }).ok, true);
-    assert.equal(validateVisitInput({ year: '0' }).ok, true);
+    assert.match(validateVisitInput({ year: '0' }).message, /Year must be between 1900 and /);
+    assert.match(validateVisitInput({ start: '0100-01-01', end: '9999-12-31' }).message, /cannot be longer than 1098 days|Year must be between/);
+    assert.match(validateVisitInput({ start: '2000-01-01', end: '2010-01-01' }).message, /cannot be longer than 1098 days/);
   });
 
   test('rejects an end date without a start, a reversed range, and impossible days', () => {
@@ -63,7 +67,7 @@ describe('validateVisitInput', () => {
   test('rejects bad years, bad urls, and non-strings', () => {
     assert.equal(validateVisitInput({ year: '20a' }).message, 'Invalid year');
     assert.equal(validateVisitInput({ year: '123456' }).message, 'Invalid year length');
-    assert.equal(validateVisitInput({ year: '02019' }).message, 'Invalid year');
+    assert.equal(validateVisitInput({ year: '02019' }).message, 'Invalid year length');
     assert.equal(validateVisitInput({ url: 'example.com' }).message, 'Invalid url');
     assert.equal(validateVisitInput({ url: 'x'.repeat(1025) }).message, 'Invalid url length');
     assert.equal(validateVisitInput({ year: 2019 }).message, 'Invalid data type');
@@ -135,4 +139,34 @@ describe('mirror and legacy sync', () => {
     assert.equal(entry.visits.length, 2);
     assert.equal(entry.year, '2021');
   });
+});
+
+test('equal start dates sort by country name, then code, then id', () => {
+  const shared = { year: '2019', start: '2019-06-01', end: '2019-06-03' };
+  const rows = [
+    { ...shared, name: 'Spain', code: 'ES', id: 'a' },
+    { ...shared, name: 'France', code: 'FR', id: 'b' },
+    { ...shared, name: 'France', code: 'FR', id: 'a' },
+    { ...shared, name: 'France', code: 'AA', id: 'z' }
+  ];
+  const ordered = [...rows].sort(compareVisits).map((row) => `${row.name}:${row.code}:${row.id}`);
+  assert.deepEqual(ordered, ['France:AA:z', 'France:FR:a', 'France:FR:b', 'Spain:ES:a']);
+});
+
+test('home rows list every visit with its year and dates', () => {
+  const rows = homeVisitRows([
+    {
+      code: 'FR',
+      year: '2019',
+      url: 'https://example.com/a',
+      visits: [
+        { year: '2019', start: '2019-06-01', end: '2019-06-10', url: 'https://example.com/a' },
+        { year: '2020', start: '', end: '', url: '' }
+      ]
+    }
+  ], { FR: 'France' });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].dates, '2019-06-01 – 2019-06-10');
+  assert.equal(rows[1].dates, '2020 (no exact dates)');
+  assert.equal(rows[1].name, 'France');
 });

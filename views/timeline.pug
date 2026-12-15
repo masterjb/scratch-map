@@ -6,7 +6,12 @@ block content
 
   main.timeline-page
     h1#title Timeline
-    p.timeline-intro World map visits, grouped by the year they started.
+    p.timeline-intro Visits for one map, grouped by the year they started.
+    if mapError
+      p.timeline-intro(role='alert') #{mapError} Showing the world map instead.
+    nav.timeline-maps(aria-label='Map')
+      each item in maps
+        a.timeline-toggle(href=item.href class={active: item.active} aria-current=item.active ? 'true' : undefined)= item.label
 
     div.timeline-toolbar(data-order=order)
       a.timeline-toggle(href=newestHref, class={active: order === 'newest'}) Newest first
@@ -30,7 +35,7 @@ block content
             dd= stats.days
           div
             dt Longest
-            dd #{stats.longestDays} days
+            dd= stats.longestDays ? `${stats.longestDays} days` : '—'
             if stats.longestLabel
               span.timeline-stat-note= stats.longestLabel
 
@@ -47,7 +52,7 @@ block content
                 div.timeline-rank-track
                   span.timeline-rank-bar(style=`width: ${row.share}%` aria-hidden="true")
                 p.timeline-rank-count
-                  span= row.days === 1 ? '1 day' : `${row.days} days`
+                  span= row.days === 0 ? '—' : row.days === 1 ? '1 day' : `${row.days} days`
                   span= row.visits === 1 ? '1 visit' : `${row.visits} visits`
           if ranking.length > 10
             a.timeline-ranks-toggle(href=ranksHref)= ranks === 'all' ? 'Show top 10' : `Show all ${ranking.length}`

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import validator from 'validator';
+import { inclusiveDays, isPlausibleYear, MAX_SPAN_DAYS, spanLimitMessage, yearRangeMessage } from './days.js';
 
 // Same limits as controllers/index.js so a visit URL is accepted exactly
 // when a legacy scratch URL would be accepted.
@@ -88,11 +89,14 @@ export function validateVisitInput(input) {
   const end = endInput;
   const url = urlInput;
 
-  if (year.length > 5) {
+  if (year.length > 4) {
     return { ok: false, message: 'Invalid year length' };
   }
   if (year.length > 0 && !isValidYear(year)) {
     return { ok: false, message: 'Invalid year' };
+  }
+  if (year.length > 0 && !isPlausibleYear(year)) {
+    return { ok: false, message: yearRangeMessage() };
   }
   if (start && !parseISODate(start)) {
     return { ok: false, message: 'Invalid start date' };
@@ -108,10 +112,17 @@ export function validateVisitInput(input) {
   }
   if (start) {
     const derived = yearFromISODate(start);
+    if (!isPlausibleYear(derived)) {
+      return { ok: false, message: yearRangeMessage() };
+    }
     if (year && year !== derived) {
       return { ok: false, message: 'Year must match the start date' };
     }
     year = derived;
+    const span = inclusiveDays(start, end || start);
+    if (span > MAX_SPAN_DAYS) {
+      return { ok: false, message: spanLimitMessage() };
+    }
   }
   if (url.length > MAX_URL_LENGTH) {
     return { ok: false, message: 'Invalid url length' };
@@ -139,8 +150,8 @@ function yearNumber(year) {
 
 /**
  * Oldest first. Empty years sort last. Within a year, dated visits sort by
- * start date and undated visits sort after them. A range belongs to the
- * year of its start date (stored on the visit).
+ * start date and undated visits sort after them. Equal start and end dates
+ * break ties by country name, then code, then visit id.
  */
 export function compareVisits(a, b) {
   const yearDiff = yearNumber(a.year) - yearNumber(b.year);
@@ -156,6 +167,10 @@ export function compareVisits(a, b) {
   if ((a.end || '') !== (b.end || '')) {
     return (a.end || '') < (b.end || '') ? -1 : 1;
   }
+  const nameDiff = String(a.name || '').localeCompare(String(b.name || ''));
+  if (nameDiff !== 0) return nameDiff;
+  const codeDiff = String(a.code || '').localeCompare(String(b.code || ''));
+  if (codeDiff !== 0) return codeDiff;
   return String(a.id || '').localeCompare(String(b.id || ''));
 }
 
@@ -205,4 +220,24 @@ export function formatDateRange(visit) {
   if (!visit || !visit.start) return 'undated';
   if (!visit.end || visit.end === visit.start) return visit.start;
   return `${visit.start} – ${visit.end}`;
+}
+
+export function homeVisitRows(entries, names = {}) {
+  const rows = [];
+  for (const entry of entries || []) {
+    const name = names[entry.code] || entry.code;
+    const visits = Array.isArray(entry.visits) && entry.visits.length
+      ? entry.visits
+      : [{ year: entry.year || '', start: '', end: '', url: entry.url || '' }];
+    for (const visit of visits) {
+      const year = visit.year || (visit.start ? String(visit.start).slice(0, 4) : '');
+      rows.push({
+        name,
+        year: year || '—',
+        dates: visit.start ? formatDateRange(visit) : (year ? `${year} (no exact dates)` : '—'),
+        url: visit.url || ''
+      });
+    }
+  }
+  return rows;
 }

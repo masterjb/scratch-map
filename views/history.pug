@@ -6,7 +6,10 @@ block content
 
   main.history-page
     h1#title Travel history
-    p.history-intro Countries visited on the world map, for forms that ask about a period of time.
+    p.history-intro Visits on one map, for forms that ask about a period of time.
+    nav.history-presets(aria-label='Map')
+      each item in maps
+        a.history-preset(href=item.href class={active: item.active} aria-current=item.active ? 'true' : undefined)= item.label
 
     if error
       p.history-error(role='alert') #{error} Showing the last 5 years instead.
@@ -16,6 +19,8 @@ block content
         a.history-preset(href=preset.href class={active: preset.active} aria-current=preset.active ? 'true' : undefined) Last #{preset.years} years
 
     form.history-range(method='get' action='/history')
+      if map && map !== 'world'
+        input(type='hidden' name='map' value=map)
       if order === 'newest'
         input(type='hidden' name='order' value='newest')
       label
@@ -47,6 +52,7 @@ block content
 
     div.history-actions
       a.history-action(href=csvHref) Download CSV
+      a.history-action(href=csvExcelHref) CSV for Excel (;)
       a.history-toggle(href=oldestHref class={active: order === 'oldest'}) Oldest first
       a.history-toggle(href=newestHref class={active: order === 'newest'}) Newest first
       button#history-copy.history-action(type='button') Copy
@@ -64,6 +70,7 @@ block content
           thead
             tr
               th Country
+              th Year
               th From
               th To
               th Days
@@ -74,12 +81,11 @@ block content
                   span.country
                     +flag(row.code)
                     span.country-name= row.name
+                td= row.yearLabel
                 td
                   = row.fromLabel
-                  if row.outside
-                    span.history-note= row.outside
-                  if row.undated
-                    span.history-note Dates must be completed for forms
+                  if row.note && !row.yearOnly
+                    span.history-note= row.note
                 td= row.toLabel
                 td= row.daysLabel
 

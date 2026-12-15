@@ -1,16 +1,14 @@
-import { validTypes, getConnection } from '../utils/database.js';
+import { writeBackup } from '../utils/backup.js';
+import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
+import { mapLabel, resolveMapType } from '../utils/maps.js';
 import { buildTimeline, rankCountries, timelineStats } from '../utils/timeline.js';
-import {
-  createVisit,
-  refreshMirror,
-  sanitizeInput,
-  validateVisitInput
-} from '../utils/visits.js';
+import { compareVisits, createVisit, refreshMirror, sanitizeInput, validateVisitInput } from '../utils/visits.js';
 
 const visitIdPattern = /^[A-Za-z0-9-]{1,80}$/;
 
-function timelineHref(order, ranks) {
+function timelineHref(order, ranks, map) {
   const params = new URLSearchParams();
+  if (map && map !== 'world') params.set('map', map);
   if (order === 'oldest') params.set('order', 'oldest');
   if (ranks === 'all') params.set('ranks', 'all');
   const query = params.toString();
@@ -20,8 +18,10 @@ function timelineHref(order, ranks) {
 export const getTimeline = (req, res) => {
   const order = req.query.order === 'oldest' ? 'oldest' : 'newest';
   const ranks = req.query.ranks === 'all' ? 'all' : 'top';
+  const selected = resolveMapType(req.query.map);
+  const map = selected.ok ? selected.map : 'world';
   const data = getConnection().data;
-  const groups = buildTimeline(data.scratched.world || [], data.world || {}, order);
+  const groups = buildTimeline(data.scratched[map] || [], data[map] || {}, order);
   const visits = groups.flatMap((group) => group.visits);
   const ranking = rankCountries(visits);
   const rankingShown = ranks === 'all' ? ranking : ranking.slice(0, 10);
@@ -31,12 +31,21 @@ export const getTimeline = (req, res) => {
     groups,
     order,
     ranks,
+    map,
+    useFlags: map === 'world',
+    mapError: selected.ok ? '' : selected.message,
+    maps: validTypes.map((type) => ({
+      type,
+      label: mapLabel(type),
+      href: timelineHref(order, ranks, type),
+      active: type === map
+    })),
     stats: timelineStats(visits),
     ranking,
     rankingShown,
-    newestHref: timelineHref('newest', ranks),
-    oldestHref: timelineHref('oldest', ranks),
-    ranksHref: timelineHref(order, ranks === 'all' ? 'top' : 'all')
+    newestHref: timelineHref('newest', ranks, map),
+    oldestHref: timelineHref('oldest', ranks, map),
+    ranksHref: timelineHref(order, ranks === 'all' ? 'top' : 'all', map)
   });
 };
 
@@ -45,6 +54,7 @@ export const getVisits = (req, res) => {
   if (!located) return;
 
   const entry = findEntry(located.type, located.code);
+  sortStoredVisits(entry);
   return res.status(200).json({
     status: 200,
     entry: entry || null,
@@ -80,6 +90,7 @@ export const postVisit = (req, res) => {
   if (!Array.isArray(entry.visits)) entry.visits = [];
   entry.visits.push(visit);
   refreshMirror(entry);
+  sortStoredVisits(entry);
   getConnection().write();
 
   return res.status(200).json({
@@ -117,6 +128,7 @@ export const putVisit = (req, res) => {
   visit.end = parsed.value.end;
   visit.url = sanitizeInput(parsed.value.url);
   refreshMirror(entry);
+  sortStoredVisits(entry);
   getConnection().write();
 
   return res.status(200).json({
@@ -146,6 +158,7 @@ export const deleteVisit = (req, res) => {
     return res.status(422).json({ status: 422, message: 'Visit not found' });
   }
 
+  writeBackup(getDatabaseFile());
   entry.visits.splice(visitIndex, 1);
 
   let removed = false;
@@ -154,6 +167,7 @@ export const deleteVisit = (req, res) => {
     removed = true;
   } else {
     refreshMirror(entry);
+    sortStoredVisits(entry);
   }
 
   getConnection().write();
@@ -166,6 +180,12 @@ export const deleteVisit = (req, res) => {
     scratched
   });
 };
+
+function sortStoredVisits(entry) {
+  if (!entry || !Array.isArray(entry.visits)) return entry;
+  entry.visits.sort(compareVisits);
+  return entry;
+}
 
 function locateCountry(req, res) {
   const type = req.params.mapType;

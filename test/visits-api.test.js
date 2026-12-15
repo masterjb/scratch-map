@@ -67,6 +67,7 @@ test('adds, lists, edits, and deletes several visits in one year', async () => {
     const listedBody = await listed.json();
     assert.equal(listed.status, 200);
     assert.equal(listedBody.visits.length, 3);
+    assert.deepEqual(listedBody.visits.map((visit) => visit.start), ['2019-01-05', '2019-06-01', '']);
 
     const june = listedBody.visits.find((visit) => visit.start === '2019-06-01');
     const edited = await fetch(`${app.base}/api/visits/world/FR/${june.id}`, {
@@ -179,6 +180,27 @@ test('deleting the last visit unscratches the country', async () => {
     const map = await fetch(`${app.base}/map/world`);
     const html = await map.text();
     assert.doesNotMatch(html, /"code":"FR"/);
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('home and share list every visit, not only the earliest', async () => {
+  const app = await startApp();
+  try {
+    await postVisit(app.base, 'world', 'FR', { start: '2019-06-01', end: '2019-06-10', url: 'https://example.com/a' });
+    await postVisit(app.base, 'world', 'FR', { year: '2020', url: '' });
+
+    const home = await (await fetch(`${app.base}/`)).text();
+    assert.match(home, /Visited \(2\)/);
+    assert.match(home, /2019-06-01/);
+    assert.match(home, /2020 \(no exact dates\)/);
+    assert.match(home, /example\.com/);
+
+    const share = await (await fetch(`${app.base}/view/world`)).text();
+    assert.match(share, /Visits \(2\)/);
+    assert.match(share, /2019-06-01/);
+    assert.match(share, /2020 \(no exact dates\)/);
   } finally {
     await app.cleanup();
   }

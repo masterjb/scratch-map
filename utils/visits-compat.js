@@ -4,9 +4,10 @@ import { createVisit, parseISODate, refreshMirror, validateVisitInput, yearFromI
  * Upstream's unreleased develop branch (tagged in source as 1.3) stores
  *   { code, color, visits: [{ date: 'MM-DD-YYYY' | 'MM-DD-YYYY - MM-DD-YYYY', url }] }
  * with no separate year and no way to record an undated year. These helpers
- * convert a single visit either way. Startup migration does not call them:
- * a develop database is left untouched and a warning is logged instead, so
- * a future switch can be explicit and reviewed.
+ * convert a single visit either way. Startup converts a 1.3 database into
+ * this fork's visits and sets version back to 1.2. A dated visit converts
+ * without dropping its dates. An undated year cannot be recovered if upstream
+ * stored it as January 1.
  *
  * Year-only visits become 01-01-YYYY in the develop shape. That conversion
  * is lossy: reading it back produces a real January 1 visit, not an undated one.

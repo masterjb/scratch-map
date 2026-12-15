@@ -2,8 +2,10 @@ import fs from 'fs';
 import path from "path";
 import validator from 'validator';
 
-import { validTypes, getConnection } from '../utils/database.js';
-import { syncLegacyVisit } from '../utils/visits.js';
+import { writeBackup } from '../utils/backup.js';
+import { isPlausibleYear, YEAR_MIN, yearMax, yearRangeMessage } from '../utils/days.js';
+import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
+import { homeVisitRows, refreshMirror, syncLegacyVisit } from '../utils/visits.js';
 
 const maxURLLength = 1024;
 const validatorURLOptions = {
@@ -16,6 +18,7 @@ export const getHome = ((req, res, next) => {
   let scratched = dbData.scratched;
 
   let unscratchedLists = {};
+  let visitLists = {};
   for (let i = 0; i < validTypes.length; i++) {
 
     // get list of unscratched entities
@@ -25,14 +28,7 @@ export const getHome = ((req, res, next) => {
       if (index == -1) unscratchedLists[validTypes[i]][key] = value;
     }
 
-    // add names to scratched list
-    for (let j = 0; j < scratched[validTypes[i]].length; j++) {
-      for (const [key, value] of Object.entries(dbData[validTypes[i]])) {
-        if (scratched[validTypes[i]][j].code == key) {
-          scratched[validTypes[i]][j].name = value;
-        }
-      }
-    }
+    visitLists[validTypes[i]] = homeVisitRows(scratched[validTypes[i]], dbData[validTypes[i]]);
   }
 
   res.render('index', {
@@ -41,7 +37,7 @@ export const getHome = ((req, res, next) => {
     validTypes,
     parseTypeName,
     unscratchedLists,
-    scratchedLists: scratched
+    scratchedLists: visitLists
   });
 });
 
@@ -61,6 +57,7 @@ export const getMap = ((req, res, next) => {
       validTypes,
       objectList,
       scratchedObjects,
+      visitLimits: { yearMin: YEAR_MIN, yearMax: yearMax() },
       enableShare: global.ENABLE_SHARE,
       mapSVG: fs.readFileSync(path.join(global.__rootDir, `/public/images/${mapType}.svg`))
     });
@@ -75,12 +72,14 @@ export const getView = ((req, res, next) => {
     res.status(404).render('error', { status: '404', message: `${req.originalUrl} Not Found` });
   } else {
     let scratchedObjects = getConnection().data.scratched[mapType];
+    let visitRows = homeVisitRows(scratchedObjects, getConnection().data[mapType]);
 
     res.render('view', {
       title: parseTypeName(mapType),
       mapType,
       validTypes,
       scratchedObjects,
+      visitRows,
       mapSVG: fs.readFileSync(path.join(global.__rootDir, `/public/images/${mapType}.svg`))
     });
   }
@@ -112,12 +111,14 @@ export const postScratch = (async (req, res, next) => {
   } else if (req.body.code.length < 1 || req.body.code.length > 3) {
     // country/state code length
     return res.status(422).json({ status: 422, message: 'Invalid code length' });
-  } else if (req.body.year.length > 5) {
+  } else if (req.body.year.length > 4) {
     // year length
     return res.status(422).json({ status: 422, message: 'Invalid year length' });
   } else if (req.body.year.length > 0 && !isValidYear(req.body.year)) {
     // year only contains numbers
     return res.status(422).json({ status: 422, message: 'Invalid year' });
+  } else if (req.body.year.length > 0 && !isPlausibleYear(req.body.year)) {
+    return res.status(422).json({ status: 422, message: yearRangeMessage() });
   } else if (req.body.url.length > maxURLLength) {
     // url length
     return res.status(422).json({ status: 422, message: 'Invalid url length' });
@@ -147,10 +148,16 @@ export const postScratch = (async (req, res, next) => {
         }
       }
       if (exists) {
-        // update existing scratch
-        scratched[req.body.type][existsIndex].year = req.body.year;
-        scratched[req.body.type][existsIndex].url = sanitizedUrl;
-        syncLegacyVisit(scratched[req.body.type][existsIndex]);
+        const entry = scratched[req.body.type][existsIndex];
+        const visits = Array.isArray(entry.visits) ? entry.visits : [];
+        const locked = visits.length > 1 || visits.some((visit) => visit && (visit.start || visit.end));
+        if (locked) {
+          refreshMirror(entry);
+        } else {
+          entry.year = req.body.year;
+          entry.url = sanitizedUrl;
+          syncLegacyVisit(entry);
+        }
       } else {
         // add new scratch
         const entry = {
@@ -169,6 +176,7 @@ export const postScratch = (async (req, res, next) => {
       let objectIndex = scratched[req.body.type].findIndex(x => x.code == req.body.code.toUpperCase());
 
       if (objectIndex > -1) {
+        writeBackup(getDatabaseFile());
         scratched[req.body.type].splice(objectIndex, 1);
 
         getConnection().data.scratched = scratched;

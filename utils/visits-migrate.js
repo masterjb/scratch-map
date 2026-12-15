@@ -1,5 +1,7 @@
 import fs from 'fs';
 
+import { writeBackup } from './backup.js';
+import { convertDevelopEntry, fromUpstreamDevelopVisit } from './visits-compat.js';
 import { createVisit } from './visits.js';
 
 /**
@@ -19,15 +21,27 @@ export function migrateVisitsIfNeeded(db, dbFile) {
   }
 
   const pending = collectEntriesMissingVisits(data);
-  warnIfDevelopVisits(data);
+  const develop = collectDevelopEntries(data).filter((entry) => entry.visits.some(isConvertibleDevelopVisit));
+  const upstreamVersion = data.version === '1.3';
 
-  if (data.visitsSchema === VISITS_SCHEMA && pending.length === 0) {
-    return { migrated: false, backup: null, added: 0 };
+  if (data.visitsSchema === VISITS_SCHEMA && pending.length === 0 && develop.length === 0 && !upstreamVersion) {
+    return { migrated: false, backup: null, added: 0, converted: 0 };
   }
 
   let backup = null;
-  if (pending.length > 0 && dbFile && fs.existsSync(dbFile)) {
-    backup = backupDatabase(dbFile);
+  if ((pending.length > 0 || develop.length > 0) && dbFile && fs.existsSync(dbFile)) {
+    backup = writeBackup(dbFile);
+  }
+
+  let converted = 0;
+  for (const entry of develop) {
+    const before = entry.visits.filter(isConvertibleDevelopVisit).length;
+    convertDevelopEntry(entry);
+    converted += before;
+  }
+  const failed = collectDevelopEntries(data).length;
+  if (failed > 0) {
+    console.warn('scratch-map: some upstream 1.3 visit dates could not be converted and were left unchanged. See docs/FORK.md.');
   }
 
   for (const entry of pending) {
@@ -39,8 +53,9 @@ export function migrateVisitsIfNeeded(db, dbFile) {
     })];
   }
 
+  if (upstreamVersion) data.version = '1.2';
   data.visitsSchema = VISITS_SCHEMA;
-  return { migrated: true, backup, added: pending.length };
+  return { migrated: true, backup, added: pending.length, converted };
 }
 
 function collectEntriesMissingVisits(data) {
@@ -59,39 +74,34 @@ function collectEntriesMissingVisits(data) {
   return pending;
 }
 
+function isConvertibleDevelopVisit(visit) {
+  if (!isDevelopVisit(visit)) return false;
+  return fromUpstreamDevelopVisit(visit).ok === true;
+}
+
+function isDevelopVisit(visit) {
+  return Boolean(visit
+    && typeof visit === 'object'
+    && typeof visit.date === 'string'
+    && visit.start === undefined
+    && visit.year === undefined);
+}
+
 export function entryHasDevelopVisits(entry) {
   if (!entry || !Array.isArray(entry.visits)) return false;
-  return entry.visits.some((visit) => {
-    return visit
-      && typeof visit === 'object'
-      && typeof visit.date === 'string'
-      && visit.start === undefined
-      && visit.year === undefined;
-  });
+  return entry.visits.some((visit) => isDevelopVisit(visit));
 }
 
-function warnIfDevelopVisits(data) {
+function collectDevelopEntries(data) {
   const scratched = data.scratched;
-  if (!scratched || typeof scratched !== 'object') return;
-
+  if (!scratched || typeof scratched !== 'object') return [];
+  const found = [];
   for (const list of Object.values(scratched)) {
     if (!Array.isArray(list)) continue;
-    if (list.some((entry) => entryHasDevelopVisits(entry))) {
-      console.warn('scratch-map: found upstream-develop visit dates (MM-DD-YYYY). These are not migrated automatically. See docs/VISITS.md.');
-      return;
+    for (const entry of list) {
+      if (entryHasDevelopVisits(entry)) found.push(entry);
     }
   }
+  return found;
 }
 
-function backupDatabase(dbFile) {
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  let dest = `${dbFile}.bak-${stamp}`;
-  let suffix = 1;
-  while (fs.existsSync(dest)) {
-    dest = `${dbFile}.bak-${stamp}-${suffix}`;
-    suffix += 1;
-  }
-  fs.copyFileSync(dbFile, dest);
-  console.info(`scratch-map: backed up ${dbFile} to ${dest} before visits migration`);
-  return dest;
-}

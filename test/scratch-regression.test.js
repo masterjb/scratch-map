@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { yearRangeMessage } from '../utils/days.js';
 import { readDb, startApp } from './helpers.js';
 
 async function scratch(base, body) {
@@ -88,6 +89,8 @@ test('POST /scratch keeps the 1.2 validation errors', async () => {
       [{ ...france, type: 'nope' }, 'Invalid object type'],
       [{ ...france, code: 'FRANCE' }, 'Invalid code length'],
       [{ ...france, year: '123456' }, 'Invalid year length'],
+      [{ ...france, year: '12345' }, 'Invalid year length'],
+      [{ ...france, year: '99' }, yearRangeMessage()],
       [{ ...france, year: '20a' }, 'Invalid year'],
       [{ ...france, url: `https://example.com/${'a'.repeat(1100)}` }, 'Invalid url length'],
       [{ ...france, url: 'example.com/album' }, 'Invalid url'],
@@ -125,10 +128,11 @@ test('POST /scratch does not delete extra visits', async () => {
 
     const updated = await scratch(app.base, { ...france, year: '2024', url: '' });
     assert.equal(updated.status, 200);
-    assert.equal(updated.body.scratched[0].year, '2024');
-    assert.equal(updated.body.scratched[0].url, '');
+    assert.equal(updated.body.scratched[0].year, '2019');
+    assert.match(updated.body.scratched[0].url, /example\.com/);
     assert.equal(updated.body.scratched[0].visits.length, 2);
     assert.equal(updated.body.scratched[0].visits[0].start, '2019-01-02');
+    assert.equal(updated.body.scratched[0].visits[1].start, '2019-08-01');
   } finally {
     await app.cleanup();
   }

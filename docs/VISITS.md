@@ -32,6 +32,7 @@ Each entry in `scratched.<map>`:
 
 - `year` on a visit is required only in the sense that a start date fills it in. A visit may be year-only (`start` and `end` empty), including a blank year carried over from older data.
 - `start` and `end` are `YYYY-MM-DD` or `""`. `end` without `start` is rejected. `end` must be on or after `start`. `start` without `end` is a one-day visit.
+- A year, and the year of a start date, must be from 1900 through ten years after the current year. `POST /scratch` uses that same range. One visit cannot be longer than 1098 days (about three years, including leap days). Totals add unique days by merging ranges, not by listing every day. A year longer than four digits is ignored by history period matching.
 - The year is the start date's year when `start` is set. A range that crosses New Year's Day stays on the start year (`2019-12-20`–`2020-01-09` is a 2019 visit).
 - The same year may appear on several visits.
 - `url` is optional and is stored with the same encoding as a legacy scratch link.
@@ -57,7 +58,7 @@ The map popup uses `POST /scratch` for the first scratch and for removing a coun
 
 ## Upstream develop format
 
-`utils/visits-compat.js` can convert one visit to or from develop's `MM-DD-YYYY` strings. Startup does not run that conversion. A year-only visit becomes January 1 in the develop shape, and reading that date back does not restore "undated". If a database already contains develop-shaped `visits[].date` values, startup leaves them in place and logs a warning.
+`utils/visits-compat.js` converts one visit to or from develop's `MM-DD-YYYY` strings. Startup runs that conversion when it finds a 1.3 database: dated visits become `start` and `end`, and `version` is set back to `1.2`. A year-only visit written out as January 1 cannot be read back as undated. A date that does not parse is left unchanged and logged. See `docs/FORK.md` before running an upstream 1.3 image on this fork's data.
 
 ## Timeline
 

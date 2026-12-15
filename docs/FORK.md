@@ -4,13 +4,15 @@ This repository is Johann's fork of [ad3m3r5/scratch-map](https://github.com/ad3
 
 ## Image
 
-After a push to `main` passes tests, GitHub Actions publishes:
+After a push to `main` passes tests, GitHub Actions publishes an amd64 image:
 
 - `ghcr.io/masterjb/scratch-map:latest`
-- `ghcr.io/masterjb/scratch-map:1.2.4` (the `version` in `package.json`)
 - `ghcr.io/masterjb/scratch-map:sha-<commit>`
+- `ghcr.io/masterjb/scratch-map:1.2.4` only when `package.json` `version` changed on that push, or when the push is a git tag
 
-Pull requests run the tests and do not push an image. The workflow file is `.github/workflows/fork-ci.yaml`. It does not log in to Docker Hub.
+Pull requests run the tests. A branch push that is not `main` does not run this workflow again, so a pull request is not tested twice. The workflow does not build arm images. The workflow file is `.github/workflows/fork-ci.yaml`. It does not log in to Docker Hub.
+
+On Unraid, pin a `sha-` tag when you want the container to stay on the build you installed. `latest` moves on every push to `main`. The `sha-` tag is the commit that built that image, so it does not get overwritten.
 
 GitHub Container Registry packages are private until you change them. Unraid can pull a private image only if the Docker client is logged in. For a home server, open the package (Package settings → Change visibility → Public) after the first successful publish: `https://github.com/masterjb/scratch-map/pkgs/container/scratch-map`
 
@@ -18,9 +20,9 @@ GitHub Container Registry packages are private until you change them. Unraid can
 
 Back up the appdata folder that holds `db.json` before changing the image. Stop the container, copy that directory somewhere else, then start again only after the copy finishes.
 
-In the existing scratch-map template, change the repository from `ad3m3r5/scratch-map` to `ghcr.io/masterjb/scratch-map` and the tag to `latest`, or pin `1.2.4` or a `sha-` tag. Leave the port, `DATA_DIR`, and the appdata volume as they are.
+In the existing scratch-map template, change the repository from `ad3m3r5/scratch-map` to `ghcr.io/masterjb/scratch-map` and the tag to `latest`, or pin `1.2.4` or a `sha-` tag. Leave the port, `DATA_DIR`, and the appdata volume as they are. Set `TZ=Europe/Berlin` (or your zone) on the container. "Today" on the history page uses that zone, not UTC.
 
-On the first start, an old `{code, year, url}` database is converted in place. The previous file is kept beside it as `db.json.bak-<timestamp>`. The log line is `backed up ... before visits migration`. The database `version` stays `1.2`.
+On the first start, an old `{code, year, url}` database is converted in place. The previous file is kept beside it as `db.json.bak-<timestamp>`. The same backup runs before a country or a visit is deleted, and again when the newest backup is more than a day old. `BACKUP_KEEP` (default `10`) is how many of those files to retain in `DATA_DIR`. The database `version` stays `1.2`.
 
 ## Upstream Docker Hub workflows
 
@@ -38,4 +40,8 @@ git push origin main
 
 New behavior lives in its own files (`utils/visits.js`, `utils/visits-migrate.js`, `utils/visits-compat.js`, `utils/timeline.js`, `controllers/visits.js`, `public/js/visits-popup.js`, `public/css/visits.css`, `public/css/timeline.css`, `views/timeline.pug`, `test/`). Upstream files touched on purpose are `utils/database.js`, `controllers/index.js`, `routes/index.js`, `public/js/scratch.js`, `views/map.pug`, `views/includes/navbar.pug`, `package.json`, `README.md`, and `docs/CHANGELOG.md`.
 
-Do not merge upstream `develop`. That branch is an unreleased 1.3 with a different visit shape (`MM-DD-YYYY` strings, database version `1.3`). This fork keeps version `1.2` and uses `visitsSchema: 1` so the two do not collide. `utils/visits-compat.js` can convert a visit either way; startup does not run that conversion. If upstream later releases its own multi-visit format, convert deliberately instead of letting the two writers share one `db.json`.
+Do not merge upstream `develop`. That branch is an unreleased 1.3 with a different visit shape (`visits[].date` as `MM-DD-YYYY`, database version `1.3`, and no entry `year` or `url`). This fork keeps version `1.2` and uses `visitsSchema: 1`.
+
+On startup, a database that is already in that 1.3 shape is converted in place. A dated visit becomes `{year, start, end, url}` without dropping the dates. A visit upstream stored as January 1 because it had no exact date cannot be told apart from a real January 1, so that case is not recovered as "no exact dates". A date that does not parse is left as-is and a warning is logged. Copy `db.json` first if you want the 1.3 file unchanged.
+
+Do not point the upstream 1.3 image at this fork's `db.json`. That image drops `year` and `url` and rewrites visits into its own shape. Back up `DATA_DIR` before trying an upstream image, and keep the backup outside the container. The rolling copies from `BACKUP_KEEP` are the files to restore from.

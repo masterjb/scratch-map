@@ -4,6 +4,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { listBackups, writeBackup } from '../utils/backup.js';
 import { migrateVisitsIfNeeded } from '../utils/visits-migrate.js';
 import { backupNames, readDb, startApp } from './helpers.js';
 
@@ -71,27 +72,38 @@ test('an entry that already has visits is not wrapped again', () => {
   assert.equal(db.data.scratched.world[1].visits[0].year, '2018');
 });
 
-test('develop-shaped visits are left in place and warned about', () => {
+test('upstream 1.3 visits convert to dated visits and version returns to 1.2', () => {
+  const db = {
+    data: {
+      version: '1.3',
+      scratched: {
+        world: [{
+          code: 'FR',
+          visits: [
+            { date: '06-01-2019 - 06-21-2019', url: 'https://example.com/a' },
+            { date: 'not-a-date', url: '' }
+          ]
+        }]
+      }
+    }
+  };
   const warnings = [];
   const originalWarn = console.warn;
   console.warn = (...args) => warnings.push(args.join(' '));
   try {
-    const db = {
-      data: {
-        version: '1.3',
-        scratched: {
-          world: [{
-            code: 'FR',
-            visits: [{ date: '06-01-2019 - 06-21-2019', url: '' }]
-          }]
-        }
-      }
-    };
     const result = migrateVisitsIfNeeded(db, null);
-    assert.equal(result.added, 0);
-    assert.equal(db.data.scratched.world[0].visits[0].date, '06-01-2019 - 06-21-2019');
+    assert.equal(result.converted, 1);
+    assert.equal(db.data.version, '1.2');
     assert.equal(db.data.visitsSchema, 1);
-    assert.match(warnings[0], /upstream-develop/);
+    const visit = db.data.scratched.world[0].visits[0];
+    assert.equal(visit.start, '2019-06-01');
+    assert.equal(visit.end, '2019-06-21');
+    assert.equal(visit.date, undefined);
+    assert.equal(db.data.scratched.world[0].year, '2019');
+    assert.equal(db.data.scratched.world[0].visits[1].date, 'not-a-date');
+    assert.match(warnings[0], /could not be converted/);
+    const again = migrateVisitsIfNeeded(db, null);
+    assert.equal(again.migrated, false);
   } finally {
     console.warn = originalWarn;
   }
@@ -155,5 +167,27 @@ test('startup renames 1.0 countries and then adds visits', async () => {
     assert.equal(italy.visits[0].start, '');
   } finally {
     await app.cleanup();
+  }
+});
+
+test('migration backups rotate with BACKUP_KEEP like other backups', async () => {
+  const previous = process.env.BACKUP_KEEP;
+  process.env.BACKUP_KEEP = '2';
+  const dir = await mkdtemp(path.join(tmpdir(), 'scratch-map-mig-'));
+  const dbFile = path.join(dir, 'db.json');
+  await writeFile(dbFile, JSON.stringify({
+    version: '1.2',
+    scratched: { world: [{ code: 'FR', year: '2019', url: '' }] }
+  }));
+  try {
+    const db = { data: JSON.parse(await readFile(dbFile, 'utf8')) };
+    migrateVisitsIfNeeded(db, dbFile);
+    writeBackup(dbFile);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    writeBackup(dbFile);
+    assert.equal(listBackups(dbFile).length, 2);
+  } finally {
+    if (previous == null) delete process.env.BACKUP_KEEP;
+    else process.env.BACKUP_KEEP = previous;
   }
 });
