@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { mergedInclusiveDays } from '../utils/days.js';
 import { buildTimeline, formatDuration, rankCountries, timelineStats, visitDurationDays } from '../utils/timeline.js';
 import { startApp } from './helpers.js';
 
@@ -18,6 +19,22 @@ describe('duration', () => {
     assert.equal(visitDurationDays({ start: '2019-12-20', end: '2020-01-09' }), 21);
     assert.equal(visitDurationDays({ year: '2019', start: '', end: '' }), null);
     assert.equal(formatDuration(null), '');
+  });
+});
+
+describe('merged days', () => {
+  test('merges overlaps without walking every day of a long span', () => {
+    const started = Date.now();
+    const days = mergedInclusiveDays([
+      { start: '1900-01-01', end: '1902-12-31' },
+      { start: '1901-06-01', end: '1901-06-10' }
+    ]);
+    assert.ok(Date.now() - started < 50);
+    assert.equal(days, visitDurationDays({ start: '1900-01-01', end: '1902-12-31' }));
+    assert.equal(mergedInclusiveDays([
+      { start: '2019-06-01', end: '2019-06-10' },
+      { start: '2019-06-08', end: '2019-06-12' }
+    ]), 12);
   });
 });
 

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import validator from 'validator';
+import { inclusiveDays, MAX_SPAN_DAYS, spanLimitMessage, YEAR_MIN, yearMax, yearRangeMessage } from './days.js';
 
 // Same limits as controllers/index.js so a visit URL is accepted exactly
 // when a legacy scratch URL would be accepted.
@@ -88,11 +89,14 @@ export function validateVisitInput(input) {
   const end = endInput;
   const url = urlInput;
 
-  if (year.length > 5) {
+  if (year.length > 4) {
     return { ok: false, message: 'Invalid year length' };
   }
   if (year.length > 0 && !isValidYear(year)) {
     return { ok: false, message: 'Invalid year' };
+  }
+  if (year.length > 0 && (Number(year) < YEAR_MIN || Number(year) > yearMax())) {
+    return { ok: false, message: yearRangeMessage() };
   }
   if (start && !parseISODate(start)) {
     return { ok: false, message: 'Invalid start date' };
@@ -108,10 +112,17 @@ export function validateVisitInput(input) {
   }
   if (start) {
     const derived = yearFromISODate(start);
+    if (Number(derived) < YEAR_MIN || Number(derived) > yearMax()) {
+      return { ok: false, message: yearRangeMessage() };
+    }
     if (year && year !== derived) {
       return { ok: false, message: 'Year must match the start date' };
     }
     year = derived;
+    const span = inclusiveDays(start, end || start);
+    if (span > MAX_SPAN_DAYS) {
+      return { ok: false, message: spanLimitMessage() };
+    }
   }
   if (url.length > MAX_URL_LENGTH) {
     return { ok: false, message: 'Invalid url length' };

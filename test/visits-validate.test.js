@@ -40,7 +40,9 @@ describe('validateVisitInput', () => {
 
   test('accepts equal start and end and a leap day', () => {
     assert.equal(validateVisitInput({ start: '2020-02-29', end: '2020-02-29' }).ok, true);
-    assert.equal(validateVisitInput({ year: '0' }).ok, true);
+    assert.match(validateVisitInput({ year: '0' }).message, /Year must be between 1900 and /);
+    assert.match(validateVisitInput({ start: '0100-01-01', end: '9999-12-31' }).message, /cannot be longer than 1098 days|Year must be between/);
+    assert.match(validateVisitInput({ start: '2000-01-01', end: '2010-01-01' }).message, /cannot be longer than 1098 days/);
   });
 
   test('rejects an end date without a start, a reversed range, and impossible days', () => {
@@ -63,7 +65,7 @@ describe('validateVisitInput', () => {
   test('rejects bad years, bad urls, and non-strings', () => {
     assert.equal(validateVisitInput({ year: '20a' }).message, 'Invalid year');
     assert.equal(validateVisitInput({ year: '123456' }).message, 'Invalid year length');
-    assert.equal(validateVisitInput({ year: '02019' }).message, 'Invalid year');
+    assert.equal(validateVisitInput({ year: '02019' }).message, 'Invalid year length');
     assert.equal(validateVisitInput({ url: 'example.com' }).message, 'Invalid url');
     assert.equal(validateVisitInput({ url: 'x'.repeat(1025) }).message, 'Invalid url length');
     assert.equal(validateVisitInput({ year: 2019 }).message, 'Invalid data type');

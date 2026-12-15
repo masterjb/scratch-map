@@ -32,6 +32,7 @@ Each entry in `scratched.<map>`:
 
 - `year` on a visit is required only in the sense that a start date fills it in. A visit may be year-only (`start` and `end` empty), including a blank year carried over from older data.
 - `start` and `end` are `YYYY-MM-DD` or `""`. `end` without `start` is rejected. `end` must be on or after `start`. `start` without `end` is a one-day visit.
+- A year, and the year of a start date, must be from 1900 through ten years after the current year. One visit cannot be longer than 1098 days (about three years, including leap days). Totals add unique days by merging ranges, not by listing every day.
 - The year is the start date's year when `start` is set. A range that crosses New Year's Day stays on the start year (`2019-12-20`–`2020-01-09` is a 2019 visit).
 - The same year may appear on several visits.
 - `url` is optional and is stored with the same encoding as a legacy scratch link.

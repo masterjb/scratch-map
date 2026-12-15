@@ -1,3 +1,4 @@
+import { mergedInclusiveDays } from './days.js';
 import { compareVisits, formatDateRange, parseISODate } from './visits.js';
 
 // Inclusive day count. A start date with no end date is one day.
@@ -111,14 +112,14 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
 // A tie for the longest trip goes to the earlier start date.
 export function timelineStats(visits) {
   const countries = new Set();
-  const days = new Set();
+  const ranges = [];
   let longest = null;
 
   for (const visit of visits || []) {
     if (visit && visit.code) countries.add(visit.code);
     const count = visitDayCount(visit);
     if (!count) continue;
-    for (const key of visitDayKeys(visit)) days.add(key);
+    ranges.push({ start: visit.start, end: visit.end || visit.start });
     const start = visit.start || '';
     if (!longest || count > longest.days || (count === longest.days && start < longest.start)) {
       longest = {
@@ -132,7 +133,7 @@ export function timelineStats(visits) {
   return {
     countries: countries.size,
     visits: (visits || []).length,
-    days: days.size,
+    days: mergedInclusiveDays(ranges),
     longestDays: longest ? longest.days : 0,
     longestLabel: longest ? longest.label : ''
   };
@@ -158,7 +159,7 @@ export function rankCountries(visits) {
         name: visit.name || visit.code,
         visits: 0,
         undated: false,
-        days: new Set()
+        ranges: []
       });
     }
     const row = byCode.get(visit.code);
@@ -167,7 +168,7 @@ export function rankCountries(visits) {
     if (!visit.start) {
       row.undated = true;
     } else {
-      for (const key of visitDayKeys(visit)) row.days.add(key);
+      row.ranges.push({ start: visit.start, end: visit.end || visit.start });
     }
   }
 
@@ -176,7 +177,7 @@ export function rankCountries(visits) {
     name: row.name,
     visits: row.visits,
     undated: row.undated,
-    days: row.days.size
+    days: mergedInclusiveDays(row.ranges)
   }));
   ranked.sort((a, b) => b.days - a.days || a.name.localeCompare(b.name) || a.code.localeCompare(b.code));
 
@@ -187,18 +188,3 @@ export function rankCountries(visits) {
   }));
 }
 
-export function visitDayKeys(visit) {
-  const start = parseISODate(visit && visit.start);
-  if (!start) return [];
-  const end = visit.end ? parseISODate(visit.end) : start;
-  if (!end) return [];
-
-  const keys = [];
-  let cursor = Date.UTC(start.year, start.month - 1, start.day);
-  const last = Date.UTC(end.year, end.month - 1, end.day);
-  while (cursor <= last) {
-    keys.push(new Date(cursor).toISOString().slice(0, 10));
-    cursor += 86400000;
-  }
-  return keys;
-}
