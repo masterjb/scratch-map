@@ -89,6 +89,9 @@ Multiple visits per country and the `/timeline` page are documented in [VISITS](
 - [validator](https://github.com/validatorjs/validator.js)
   - URL validation
 
+- [flag-icons](https://github.com/lipis/flag-icons)
+  - Country flags (MIT). See `public/images/flags/LICENSE`
+
 ### Fonts
 - [Roboto](https://fonts.google.com/specimen/Roboto)
   - Used on SVG labels

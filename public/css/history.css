@@ -157,7 +157,8 @@
   flex: 0 0 auto;
 }
 
-.flag svg { display: block; width: 24px; height: 16px; }
+.flag img,
+.flag svg { display: block; width: 24px; height: 16px; object-fit: cover; }
 .flag-code { font-size: 8px; font-weight: 700; color: #1f1e1b; }
 
 .history-plain {
