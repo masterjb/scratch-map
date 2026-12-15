@@ -1,0 +1,178 @@
+import { parseISODate } from './visits.js';
+import { buildTimeline, orderVisits, visitDurationDays } from './timeline.js';
+
+const DEFAULT_PRESET = 5;
+
+export function todayISO(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
+
+/**
+ * Last N years runs from the same month and day N years ago through today.
+ * An explicit from date replaces the preset. to defaults to today.
+ * The HTML page falls back when this is not ok. The CSV route returns 422.
+ */
+export function resolvePeriod(query, today) {
+  const source = query && typeof query === 'object' ? query : {};
+  const fromRaw = oneString(source.from);
+  const toRaw = oneString(source.to);
+  const yearsRaw = oneString(source.years);
+
+  if (fromRaw === null || toRaw === null || yearsRaw === null) {
+    return { ok: false, message: 'Invalid period' };
+  }
+
+  const to = toRaw || today;
+  if (!parseISODate(to)) {
+    return { ok: false, message: 'Invalid to date' };
+  }
+
+  if (fromRaw) {
+    if (!parseISODate(fromRaw)) return { ok: false, message: 'Invalid from date' };
+    if (fromRaw > to) return { ok: false, message: 'From date must be on or before the to date' };
+    return { ok: true, from: fromRaw, to, preset: null, custom: true };
+  }
+
+  if (yearsRaw && !['3', '5', '7', '10'].includes(yearsRaw)) {
+    return { ok: false, message: 'Invalid year preset' };
+  }
+  const preset = yearsRaw ? Number(yearsRaw) : DEFAULT_PRESET;
+
+  return {
+    ok: true,
+    from: shiftYears(to, -(preset || DEFAULT_PRESET)),
+    to,
+    preset: preset || DEFAULT_PRESET,
+    custom: false
+  };
+}
+
+export function buildHistory(entries, names, period, order = 'oldest') {
+  const direction = order === 'newest' ? 'newest' : 'oldest';
+  const flat = buildTimeline(entries, names, 'oldest').flatMap((group) => group.visits);
+  const rows = [];
+
+  for (const visit of flat) {
+    if (!overlapsPeriod(visit, period.from, period.to)) continue;
+    const undated = !visit.start;
+    const end = visit.end || visit.start || '';
+    rows.push({
+      ...visit,
+      undated,
+      fromLabel: undated ? 'Undated' : visit.start,
+      toLabel: undated ? '—' : end,
+      daysLabel: undated || visit.days == null ? '—' : String(visit.days),
+      outside: undated ? '' : outsideNote(visit.start, end, period.from, period.to),
+      note: undated ? 'Undated. Complete the dates before using this on a form.' : outsideNote(visit.start, end, period.from, period.to)
+    });
+  }
+
+  const ordered = orderVisits(rows, direction);
+  const countries = [];
+  const seen = new Set();
+  for (const row of orderVisits(rows, 'oldest')) {
+    if (seen.has(row.code)) continue;
+    seen.add(row.code);
+    countries.push({ code: row.code, name: row.name });
+  }
+
+  return {
+    rows: ordered,
+    countries,
+    visitCount: ordered.length,
+    undatedCount: ordered.filter((row) => row.undated).length
+  };
+}
+
+export function historyToCsv(rows) {
+  const header = ['Country', 'Code', 'From', 'To', 'Days', 'Note'];
+  const lines = [header.map(csvCell).join(',')];
+  for (const row of rows) {
+    lines.push([
+      row.name,
+      row.code,
+      row.undated ? '' : row.start,
+      row.undated ? '' : (row.end || row.start),
+      row.undated ? '' : String(visitDurationDays(row) ?? ''),
+      row.note || ''
+    ].map(csvCell).join(','));
+  }
+  return `${lines.join('\r\n')}\r\n`;
+}
+
+export function historyPlainText({ period, countries, undatedCount, rows }) {
+  const lines = [
+    `Travel history ${period.from} to ${period.to}`,
+    `${countries.length === 1 ? '1 country' : `${countries.length} countries`}, ${rows.length === 1 ? '1 visit' : `${rows.length} visits`}`,
+    `Countries, in order of first visit: ${countries.map((country) => country.name).join(', ') || 'none'}`,
+    undatedCount
+      ? `${undatedCount === 1 ? '1 undated visit' : `${undatedCount} undated visits`}. Complete the dates before using this on a form.`
+      : 'No undated visits.',
+    '',
+    'Country\tFrom\tTo\tDays'
+  ];
+  for (const row of rows) {
+    lines.push([row.name, row.fromLabel, row.toLabel, row.daysLabel].join('\t'));
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+export function historyHref({ years, from, to, order, csv = false } = {}) {
+  const params = new URLSearchParams();
+  if (from) {
+    params.set('from', from);
+    if (to) params.set('to', to);
+  } else if (years) {
+    params.set('years', String(years));
+  }
+  if (order === 'newest') params.set('order', 'newest');
+  const query = params.toString();
+  const path = csv ? '/history.csv' : '/history';
+  return query ? `${path}?${query}` : path;
+}
+
+export function csvFilename(period) {
+  return `travel-history_${period.from}_to_${period.to}.csv`;
+}
+
+function overlapsPeriod(visit, from, to) {
+  if (visit.start && parseISODate(visit.start)) {
+    const end = visit.end && parseISODate(visit.end) ? visit.end : visit.start;
+    return visit.start <= to && end >= from;
+  }
+  if (visit.year && /^[0-9]{1,4}$/.test(String(visit.year))) {
+    const year = String(visit.year).padStart(4, '0');
+    return `${year}-01-01` <= to && `${year}-12-31` >= from;
+  }
+  return false;
+}
+
+function outsideNote(start, end, from, to) {
+  const before = start < from;
+  const after = end > to;
+  if (before && after) return 'Extends outside this period';
+  if (before) return 'Starts before this period';
+  if (after) return 'Ends after this period';
+  return '';
+}
+
+function oneString(value) {
+  if (value == null || value === '') return '';
+  if (Array.isArray(value)) return null;
+  if (typeof value !== 'string') return null;
+  return value.trim();
+}
+
+function shiftYears(iso, delta) {
+  const parsed = parseISODate(iso);
+  const year = parsed.year + delta;
+  const lastDay = new Date(Date.UTC(year, parsed.month, 0)).getUTCDate();
+  const day = Math.min(parsed.day, lastDay);
+  return `${String(year).padStart(4, '0')}-${String(parsed.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function csvCell(value) {
+  const text = value == null ? '' : String(value);
+  if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+  return text;
+}

@@ -21,6 +21,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - The same year can be used more than once
   - Existing `{code, year, url}` data is migrated on startup (timestamped `db.json` backup, database version stays `1.2`)
   - Travel timeline at `/timeline` for world-country visits, grouped by year, with trip totals and a ranking of countries by days away
+  - Travel history at `/history` for a chosen period, with a plain table, copy, CSV, and print view
   - See [VISITS](./VISITS.md)
 
 ### Planned

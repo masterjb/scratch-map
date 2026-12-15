@@ -44,6 +44,7 @@
   - Link a Photo Album URL to a Scratch
   - Multiple visits per country, each with a year, an optional date range, and its own photo link
   - Travel timeline of world-country visits
+  - Travel history for a chosen period, with a table and a CSV export
 
 <br />
 
