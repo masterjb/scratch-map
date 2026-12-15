@@ -47,7 +47,7 @@ async function openInitialScratch(object) {
     customClass: { popup: 'visits-popup' },
     html:
       `<label for="visit-year" class="swal2-input-label">Year you visited</label>` +
-      `<input id="visit-year" class="swal2-input" placeholder="${new Date().getFullYear()}" type="text" maxlength="5" style="width: -webkit-fill-available;">` +
+      `<input id="visit-year" class="swal2-input" placeholder="${new Date().getFullYear()}" type="text" maxlength="4" style="width: -webkit-fill-available;">` +
       `<label for="visit-start" class="swal2-input-label">Start date (optional)</label>` +
       `<input id="visit-start" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
       `<label for="visit-end" class="swal2-input-label">End date (optional)</label>` +
@@ -260,7 +260,7 @@ function visitManagerHtml() {
     `<div id="visit-editor" hidden>` +
       `<input type="hidden" id="visit-id" value="">` +
       `<label for="visit-year" class="swal2-input-label">Year you visited</label>` +
-      `<input id="visit-year" class="swal2-input" type="text" maxlength="5" style="width: -webkit-fill-available;">` +
+      `<input id="visit-year" class="swal2-input" type="text" maxlength="4" style="width: -webkit-fill-available;">` +
       `<label for="visit-start" class="swal2-input-label">Start date (optional)</label>` +
       `<input id="visit-start" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
       `<label for="visit-end" class="swal2-input-label">End date (optional)</label>` +
@@ -323,8 +323,11 @@ function validateVisitFields(year, start, end, url) {
   end = end.trim();
   url = url.trim();
 
-  if (year.length > 5 || (year.length > 0 && !isValidYear(year))) {
-    return 'Invalid Year - must be a number and less than 6 characters.';
+  const limits = typeof visitLimits === 'undefined' ? null : visitLimits;
+  if (year.length > 4) return 'Invalid year length';
+  if (year.length > 0 && !isValidYear(year)) return 'Invalid year';
+  if (limits && year.length > 0 && (Number(year) < limits.yearMin || Number(year) > limits.yearMax)) {
+    return `Year must be between ${limits.yearMin} and ${limits.yearMax}`;
   }
   if (start && !isISODate(start)) return 'Invalid start date.';
   if (end && !isISODate(end)) return 'Invalid end date.';

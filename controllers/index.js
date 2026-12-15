@@ -3,6 +3,7 @@ import path from "path";
 import validator from 'validator';
 
 import { writeBackup } from '../utils/backup.js';
+import { isPlausibleYear, YEAR_MIN, yearMax, yearRangeMessage } from '../utils/days.js';
 import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
 import { homeVisitRows, refreshMirror, syncLegacyVisit } from '../utils/visits.js';
 
@@ -56,6 +57,7 @@ export const getMap = ((req, res, next) => {
       validTypes,
       objectList,
       scratchedObjects,
+      visitLimits: { yearMin: YEAR_MIN, yearMax: yearMax() },
       enableShare: global.ENABLE_SHARE,
       mapSVG: fs.readFileSync(path.join(global.__rootDir, `/public/images/${mapType}.svg`))
     });
@@ -109,12 +111,14 @@ export const postScratch = (async (req, res, next) => {
   } else if (req.body.code.length < 1 || req.body.code.length > 3) {
     // country/state code length
     return res.status(422).json({ status: 422, message: 'Invalid code length' });
-  } else if (req.body.year.length > 5) {
+  } else if (req.body.year.length > 4) {
     // year length
     return res.status(422).json({ status: 422, message: 'Invalid year length' });
   } else if (req.body.year.length > 0 && !isValidYear(req.body.year)) {
     // year only contains numbers
     return res.status(422).json({ status: 422, message: 'Invalid year' });
+  } else if (req.body.year.length > 0 && !isPlausibleYear(req.body.year)) {
+    return res.status(422).json({ status: 422, message: yearRangeMessage() });
   } else if (req.body.url.length > maxURLLength) {
     // url length
     return res.status(422).json({ status: 422, message: 'Invalid url length' });

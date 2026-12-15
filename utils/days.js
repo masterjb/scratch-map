@@ -8,6 +8,14 @@ export function yearMax(now = new Date()) {
   return localYear(now) + YEAR_MAX_OFFSET;
 }
 
+const plausibleYearPattern = /^(0|[1-9]\d{0,3})$/;
+
+export function isPlausibleYear(year, now = new Date()) {
+  if (!plausibleYearPattern.test(String(year))) return false;
+  const number = Number(year);
+  return number >= YEAR_MIN && number <= yearMax(now);
+}
+
 export function localYear(now = new Date(), timeZone = process.env.TZ) {
   return Number(localISODate(now, timeZone).slice(0, 4));
 }

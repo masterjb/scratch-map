@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import validator from 'validator';
-import { inclusiveDays, MAX_SPAN_DAYS, spanLimitMessage, YEAR_MIN, yearMax, yearRangeMessage } from './days.js';
+import { inclusiveDays, isPlausibleYear, MAX_SPAN_DAYS, spanLimitMessage, yearRangeMessage } from './days.js';
 
 // Same limits as controllers/index.js so a visit URL is accepted exactly
 // when a legacy scratch URL would be accepted.
@@ -95,7 +95,7 @@ export function validateVisitInput(input) {
   if (year.length > 0 && !isValidYear(year)) {
     return { ok: false, message: 'Invalid year' };
   }
-  if (year.length > 0 && (Number(year) < YEAR_MIN || Number(year) > yearMax())) {
+  if (year.length > 0 && !isPlausibleYear(year)) {
     return { ok: false, message: yearRangeMessage() };
   }
   if (start && !parseISODate(start)) {
@@ -112,7 +112,7 @@ export function validateVisitInput(input) {
   }
   if (start) {
     const derived = yearFromISODate(start);
-    if (Number(derived) < YEAR_MIN || Number(derived) > yearMax()) {
+    if (!isPlausibleYear(derived)) {
       return { ok: false, message: yearRangeMessage() };
     }
     if (year && year !== derived) {

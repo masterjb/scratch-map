@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { yearRangeMessage } from '../utils/days.js';
 import { readDb, startApp } from './helpers.js';
 
 async function scratch(base, body) {
@@ -88,6 +89,8 @@ test('POST /scratch keeps the 1.2 validation errors', async () => {
       [{ ...france, type: 'nope' }, 'Invalid object type'],
       [{ ...france, code: 'FRANCE' }, 'Invalid code length'],
       [{ ...france, year: '123456' }, 'Invalid year length'],
+      [{ ...france, year: '12345' }, 'Invalid year length'],
+      [{ ...france, year: '99' }, yearRangeMessage()],
       [{ ...france, year: '20a' }, 'Invalid year'],
       [{ ...france, url: `https://example.com/${'a'.repeat(1100)}` }, 'Invalid url length'],
       [{ ...france, url: 'example.com/album' }, 'Invalid url'],
