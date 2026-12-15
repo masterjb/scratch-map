@@ -4,7 +4,7 @@ import validator from 'validator';
 
 import { writeBackup } from '../utils/backup.js';
 import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
-import { homeVisitRows, syncLegacyVisit } from '../utils/visits.js';
+import { homeVisitRows, refreshMirror, syncLegacyVisit } from '../utils/visits.js';
 
 const maxURLLength = 1024;
 const validatorURLOptions = {
@@ -144,10 +144,16 @@ export const postScratch = (async (req, res, next) => {
         }
       }
       if (exists) {
-        // update existing scratch
-        scratched[req.body.type][existsIndex].year = req.body.year;
-        scratched[req.body.type][existsIndex].url = sanitizedUrl;
-        syncLegacyVisit(scratched[req.body.type][existsIndex]);
+        const entry = scratched[req.body.type][existsIndex];
+        const visits = Array.isArray(entry.visits) ? entry.visits : [];
+        const locked = visits.length > 1 || visits.some((visit) => visit && (visit.start || visit.end));
+        if (locked) {
+          refreshMirror(entry);
+        } else {
+          entry.year = req.body.year;
+          entry.url = sanitizedUrl;
+          syncLegacyVisit(entry);
+        }
       } else {
         // add new scratch
         const entry = {

@@ -84,35 +84,21 @@ async function openInitialScratch(object) {
 
   if (!saResponse.isConfirmed) return;
 
-  const fields = saResponse.value;
-  const scratchResponse = await postLegacyScratch(object, {
-    scratch: true,
-    year: fields.year,
-    url: fields.url
-  });
-  if (!scratchResponse) return;
-
-  if (!fields.start) return;
-
-  const entry = (scratchResponse.scratched || []).find((item) => item.code.toUpperCase() === object.code.toUpperCase());
-  const visit = entry && Array.isArray(entry.visits) ? entry.visits[0] : null;
-  if (!visit) {
+  const plan = initialScratchPlan(saResponse.value);
+  const created = await sendVisit(object, plan.method, '', plan.body);
+  if (!created) {
     Toast.fire({
       target: getPopupTarget(),
       icon: 'error',
-      title: 'Scratched, but the date could not be saved'
+      title: 'Could not scratch'
     });
     return;
   }
-
-  const dated = await sendVisit(object, 'PUT', `/${encodeURIComponent(visit.id)}`, fields);
-  if (!dated) {
-    Toast.fire({
-      target: getPopupTarget(),
-      icon: 'error',
-      title: 'Scratched, but the date could not be saved'
-    });
-  }
+  Toast.fire({
+    target: getPopupTarget(),
+    icon: 'success',
+    title: `${object.code.toUpperCase()} successfully scratched!`
+  });
 }
 
 async function openVisitManager(object) {

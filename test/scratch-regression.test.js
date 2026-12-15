@@ -125,10 +125,11 @@ test('POST /scratch does not delete extra visits', async () => {
 
     const updated = await scratch(app.base, { ...france, year: '2024', url: '' });
     assert.equal(updated.status, 200);
-    assert.equal(updated.body.scratched[0].year, '2024');
-    assert.equal(updated.body.scratched[0].url, '');
+    assert.equal(updated.body.scratched[0].year, '2019');
+    assert.match(updated.body.scratched[0].url, /example\.com/);
     assert.equal(updated.body.scratched[0].visits.length, 2);
     assert.equal(updated.body.scratched[0].visits[0].start, '2019-01-02');
+    assert.equal(updated.body.scratched[0].visits[1].start, '2019-08-01');
   } finally {
     await app.cleanup();
   }

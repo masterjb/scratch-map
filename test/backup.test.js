@@ -44,7 +44,12 @@ test('removal warning names how many visits will be deleted', () => {
   const code = readFileSync(new URL('../public/js/visit-actions.js', import.meta.url), 'utf8');
   const context = { globalThis: {} };
   context.globalThis = context;
-  vm.runInNewContext(`${code}\nglobalThis.removalWarning = removalWarning;`, context);
+  vm.runInNewContext(`${code}\nglobalThis.removalWarning = removalWarning;\nglobalThis.initialScratchPlan = initialScratchPlan;`, context);
   assert.equal(context.removalWarning(1), 'Remove this country and its 1 visit? This cannot be undone.');
   assert.equal(context.removalWarning(3), 'Remove this country and its 3 visits? This cannot be undone.');
+  const plan = context.initialScratchPlan({ year: '2019', start: '2019-06-01', end: '2019-06-10', url: '' });
+  assert.equal(plan.requests, 1);
+  assert.equal(plan.method, 'POST');
+  assert.equal(plan.body.start, '2019-06-01');
+  assert.equal(plan.body.end, '2019-06-10');
 });
