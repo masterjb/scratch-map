@@ -16,6 +16,12 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 ## [Unreleased] - TBD
 
 ### Added
+- A visit can be a Stay or Passing through, and it can have a short comment
+  - Passing through is a drive through a country. It is listed everywhere a visit is listed, and it still counts as a country
+  - Days away, the longest trip, and the countries-by-days totals leave it out
+  - History, its plain-text copy, and the CSV add Type and Comment columns
+  - Existing visits become stays with no comment (`visitsSchema: 2`, same `db.json` backup)
+  - See [VISITS](./VISITS.md)
 - Multiple visits per scratched country
   - Each visit stores a year, an optional `YYYY-MM-DD` start/end, and its own photo link
   - The same year can be used more than once
