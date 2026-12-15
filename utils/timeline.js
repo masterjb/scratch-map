@@ -71,6 +71,7 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
     for (const visit of visits) {
       if (!visit || typeof visit !== 'object') continue;
       const days = visitDurationDays(visit);
+      const endYear = visit.end ? visit.end.slice(0, 4) : '';
       flat.push({
         code: entry.code,
         name: (names && names[entry.code]) || entry.code || '',
@@ -79,6 +80,9 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
         start: visit.start || '',
         end: visit.end || '',
         url: visit.url || '',
+        days,
+        crosses: Boolean(visit.start && endYear && endYear !== visit.start.slice(0, 4)),
+        endYear,
         rangeLabel: formatDateRange(visit),
         durationLabel: formatDuration(days)
       });
@@ -100,4 +104,58 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
     group.visits.push(visit);
   }
   return groups;
+}
+
+// Totals for the timeline header. Days are unique calendar days across
+// dated visits, so two overlapping trips do not count the same day twice.
+// A tie for the longest trip goes to the earlier start date.
+export function timelineStats(visits) {
+  const countries = new Set();
+  const days = new Set();
+  let longest = null;
+
+  for (const visit of visits || []) {
+    if (visit && visit.code) countries.add(visit.code);
+    const count = visitDayCount(visit);
+    if (!count) continue;
+    for (const key of visitDayKeys(visit)) days.add(key);
+    const start = visit.start || '';
+    if (!longest || count > longest.days || (count === longest.days && start < longest.start)) {
+      longest = {
+        days: count,
+        start,
+        label: `${visit.name || visit.code || 'Trip'}, ${visit.rangeLabel || formatDateRange(visit)}`
+      };
+    }
+  }
+
+  return {
+    countries: countries.size,
+    visits: (visits || []).length,
+    days: days.size,
+    longestDays: longest ? longest.days : 0,
+    longestLabel: longest ? longest.label : ''
+  };
+}
+
+function visitDayCount(visit) {
+  if (!visit) return null;
+  if (typeof visit.days === 'number') return visit.days;
+  return visitDurationDays(visit);
+}
+
+export function visitDayKeys(visit) {
+  const start = parseISODate(visit && visit.start);
+  if (!start) return [];
+  const end = visit.end ? parseISODate(visit.end) : start;
+  if (!end) return [];
+
+  const keys = [];
+  let cursor = Date.UTC(start.year, start.month - 1, start.day);
+  const last = Date.UTC(end.year, end.month - 1, end.day);
+  while (cursor <= last) {
+    keys.push(new Date(cursor).toISOString().slice(0, 10));
+    cursor += 86400000;
+  }
+  return keys;
 }

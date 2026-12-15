@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { buildTimeline, formatDuration, visitDurationDays } from '../utils/timeline.js';
+import { buildTimeline, formatDuration, timelineStats, visitDurationDays } from '../utils/timeline.js';
 import { startApp } from './helpers.js';
 
 describe('duration', () => {
@@ -18,6 +18,34 @@ describe('duration', () => {
     assert.equal(visitDurationDays({ start: '2019-12-20', end: '2020-01-09' }), 21);
     assert.equal(visitDurationDays({ year: '2019', start: '', end: '' }), null);
     assert.equal(formatDuration(null), '');
+  });
+});
+
+describe('totals', () => {
+  test('counts countries, visits, unique days, and the longest trip', () => {
+    const stats = timelineStats([
+      { code: 'FR', name: 'France', start: '2019-06-01', end: '2019-06-21', rangeLabel: '2019-06-01 – 2019-06-21', days: 21 },
+      { code: 'FR', name: 'France', start: '2019-01-05', end: '2019-01-08', rangeLabel: '2019-01-05 – 2019-01-08', days: 4 },
+      { code: 'FR', name: 'France', start: '', end: '', rangeLabel: 'undated', days: null },
+      { code: 'IT', name: 'Italy', start: '2019-12-20', end: '2020-01-09', rangeLabel: '2019-12-20 – 2020-01-09', days: 21 },
+      { code: 'DE', name: 'Germany', start: '', end: '', rangeLabel: 'undated', days: null }
+    ]);
+
+    assert.equal(stats.countries, 3);
+    assert.equal(stats.visits, 5);
+    assert.equal(stats.days, 46);
+    assert.equal(stats.longestDays, 21);
+    assert.match(stats.longestLabel, /^France,/);
+  });
+
+  test('does not count an overlapping day twice', () => {
+    const stats = timelineStats([
+      { code: 'FR', name: 'France', start: '2019-06-01', end: '2019-06-10', rangeLabel: 'a', days: 10 },
+      { code: 'FR', name: 'France', start: '2019-06-08', end: '2019-06-12', rangeLabel: 'b', days: 5 }
+    ]);
+
+    assert.equal(stats.days, 12);
+    assert.equal(stats.longestDays, 10);
   });
 });
 
@@ -128,15 +156,20 @@ test('timeline page lists world visits and skips other maps', async () => {
     assert.match(newest, /21 days \/ 3 weeks/);
     assert.match(newest, /4 visits/);
     assert.match(newest, /Photos/);
+    assert.match(newest, /Days away[\s\S]{0,80}46/);
+    assert.match(newest, /Countries[\s\S]{0,40}3/);
+    assert.match(newest, /Continues into 2020/);
     assert.doesNotMatch(newest, /California/);
-    assert.ok(newest.indexOf('2019-12-20') < newest.indexOf('2019-06-01'));
-    assert.ok(newest.indexOf('2019-06-01') < newest.indexOf('2019-01-05'));
-    assert.ok(newest.indexOf('2019-01-05') < newest.indexOf('undated'));
-    assert.ok(newest.indexOf('undated') < newest.indexOf('Germany'));
+    const spine = newest.slice(newest.indexOf('timeline-spine'));
+    assert.ok(spine.indexOf('2019-12-20') < spine.indexOf('2019-06-01'));
+    assert.ok(spine.indexOf('2019-06-01') < spine.indexOf('2019-01-05'));
+    assert.ok(spine.indexOf('2019-01-05') < spine.indexOf('undated'));
+    assert.ok(spine.indexOf('undated') < spine.indexOf('Germany'));
 
     const oldestRes = await fetch(`${app.base}/timeline?order=oldest`);
-    const oldest = await oldestRes.text();
-    assert.match(oldest, /data-order="oldest"/);
+    const oldestPage = await oldestRes.text();
+    const oldest = oldestPage.slice(oldestPage.indexOf('timeline-spine'));
+    assert.match(oldestPage, /data-order="oldest"/);
     assert.ok(oldest.indexOf('Germany') < oldest.indexOf('2019-01-05'));
     assert.ok(oldest.indexOf('2019-01-05') < oldest.indexOf('2019-06-01'));
     assert.ok(oldest.indexOf('2019-06-01') < oldest.indexOf('2019-12-20'));

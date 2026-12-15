@@ -1,5 +1,5 @@
 import { validTypes, getConnection } from '../utils/database.js';
-import { buildTimeline } from '../utils/timeline.js';
+import { buildTimeline, timelineStats } from '../utils/timeline.js';
 import {
   createVisit,
   refreshMirror,
@@ -13,11 +13,13 @@ export const getTimeline = (req, res) => {
   const order = req.query.order === 'oldest' ? 'oldest' : 'newest';
   const data = getConnection().data;
   const groups = buildTimeline(data.scratched.world || [], data.world || {}, order);
+  const stats = timelineStats(groups.flatMap((group) => group.visits));
 
   res.render('timeline', {
     title: 'Timeline',
     groups,
-    order
+    order,
+    stats
   });
 };
 
