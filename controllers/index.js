@@ -39,15 +39,38 @@ export const getHome = ((req, res, next) => {
     }
   }
 
+  const visitRows = {};
+  for (let i = 0; i < validTypes.length; i++) {
+    visitRows[validTypes[i]] = homeVisitRows(scratched[validTypes[i]]);
+  }
+
   res.render('index', {
     title: 'Home',
     dbData,
     validTypes,
     parseTypeName,
     unscratchedLists,
-    scratchedLists: scratched
+    scratchedLists: scratched,
+    visitRows
   });
 });
+
+export function homeVisitRows(entries) {
+  const rows = [];
+  for (const entry of entries || []) {
+    const visits = Array.isArray(entry.visits) && entry.visits.length
+      ? entry.visits
+      : [{ date: '', url: '' }];
+    for (const visit of visits) {
+      rows.push({
+        name: entry.name || entry.code,
+        date: visit.date || '—',
+        url: visit.url || ''
+      });
+    }
+  }
+  return rows;
+}
 
 // map
 export const getMap = ((req, res, next) => {

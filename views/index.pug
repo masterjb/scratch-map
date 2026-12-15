@@ -34,17 +34,19 @@ block content
                     td #{key}
                     td #{val}
             div.section-inner-column
-              h3.table-title Visited (#{scratchedLists[validTypes[i]].length})
+              h3.table-title Visited (#{visitRows[validTypes[i]].length})
               table.section-table
                 tr
                   th Name
-                  th Visits
-                  th Latest Visit
-                each val in scratchedLists[validTypes[i]]
+                  th Date
+                  th Link
+                each val in visitRows[validTypes[i]]
                   tr
                     td #{val.name}
-                    td #{val.visits.length}
-                    td #{val.visits[val.visits.length - 1].date}
+                    td #{val.date}
+                    td
+                      if val.url
+                        a(href!=val.url target='_blank') !{val.url}
         - if (validTypes[i+1] !== undefined)
             div.section-column
               button.section-collapsible-button
@@ -62,17 +64,19 @@ block content
                         td #{key}
                         td #{val}
                 div.section-inner-column
-                  h3.table-title Visited (#{scratchedLists[validTypes[i+1]].length})
+                  h3.table-title Visited (#{visitRows[validTypes[i+1]].length})
                   table.section-table
                     tr
                       th Name
-                      th Visits
-                      th Latest Visit
-                    each val in scratchedLists[validTypes[i+1]]
+                      th Date
+                      th Link
+                    each val in visitRows[validTypes[i+1]]
                       tr
                         td #{val.name}
-                        td #{val.visits.length}
-                        td #{val.visits[val.visits.length - 1].date}
+                        td #{val.date}
+                        td
+                          if val.url
+                            a(href!=val.url target='_blank') !{val.url}
 
   script.
     var collapsibles = document.querySelectorAll('.section-collapsible-button');

@@ -14,6 +14,9 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Changed
+- The home page lists every visit on its own row (date and photo link), instead of only the latest date for that country.
+
 ### Planned
 - Authentication
   - Local
