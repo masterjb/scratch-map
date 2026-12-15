@@ -1,0 +1,42 @@
+extends layout
+
+block content
+  link(rel='stylesheet', href='/css/timeline.css')
+
+  h1#title Timeline
+
+  p.timeline-intro World map visits, grouped by the year they started.
+
+  div.timeline-toolbar(data-order=order)
+    a.timeline-toggle(href='/timeline?order=newest', class={active: order === 'newest'}) Newest first
+    a.timeline-toggle(href='/timeline?order=oldest', class={active: order === 'oldest'}) Oldest first
+
+  if groups.length === 0
+    p.timeline-empty
+      | No visits yet.
+      a(href='/map/world') Scratch a country
+  else
+    div.timeline
+      each group in groups
+        h2.timeline-year
+          span #{group.label}
+          span.timeline-count= group.visits.length === 1 ? '1 visit' : `${group.visits.length} visits`
+        div.timeline-scroll
+          table.timeline-table
+            thead
+              tr
+                th Country
+                th Dates
+                th Duration
+                th Photos
+            tbody
+              each visit in group.visits
+                tr
+                  td #{visit.name}
+                  td #{visit.rangeLabel}
+                  td #{visit.durationLabel || '—'}
+                  td
+                    if visit.url
+                      a(href!=visit.url, target='_blank', rel='noopener noreferrer') Photos
+                    else
+                      | —

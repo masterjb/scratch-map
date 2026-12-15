@@ -9,6 +9,7 @@ import {
   postScratch
 } from '../controllers/index.js';
 import {
+  getTimeline,
   getVisits,
   postVisit,
   putVisit,
@@ -16,6 +17,7 @@ import {
 } from '../controllers/visits.js';
 
 router.get('/', getHome);
+router.get('/timeline', getTimeline);
 router.get('/map/:mapType', getMap);
 if (global.ENABLE_SHARE) router.get('/view/:mapType', getView);
 router.post('/scratch', postScratch);

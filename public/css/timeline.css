@@ -1,0 +1,78 @@
+.timeline-intro {
+  text-align: center;
+  margin: 0 auto 16px;
+  width: 90%;
+}
+
+.timeline-toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.timeline-toggle {
+  padding: 8px 14px;
+  background: #777;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.timeline-toggle.active,
+.timeline-toggle:hover {
+  background: #3B3B38;
+}
+
+.timeline {
+  width: 90%;
+  margin: 0 auto 40px;
+}
+
+.timeline-year {
+  margin: 22px 0 8px;
+  font-size: 20px;
+}
+
+.timeline-count {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: normal;
+  color: #555;
+}
+
+.timeline-scroll {
+  overflow-x: auto;
+}
+
+.timeline-table {
+  border-collapse: collapse;
+  width: 100%;
+  background: #f1f1f1;
+}
+
+.timeline-table th,
+.timeline-table td {
+  border: 1px solid #dddddd;
+  text-align: left;
+  padding: 8px;
+}
+
+.timeline-table th {
+  background: #3B3B38;
+  color: white;
+  font-size: 15px;
+}
+
+.timeline-table tr:nth-child(even) {
+  background: #dddddd;
+}
+
+.timeline-empty {
+  text-align: center;
+  margin-top: 12px;
+}
+
+.timeline-empty a {
+  margin-left: 6px;
+}

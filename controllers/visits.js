@@ -1,4 +1,5 @@
 import { validTypes, getConnection } from '../utils/database.js';
+import { buildTimeline } from '../utils/timeline.js';
 import {
   createVisit,
   refreshMirror,
@@ -7,6 +8,18 @@ import {
 } from '../utils/visits.js';
 
 const visitIdPattern = /^[A-Za-z0-9-]{1,80}$/;
+
+export const getTimeline = (req, res) => {
+  const order = req.query.order === 'oldest' ? 'oldest' : 'newest';
+  const data = getConnection().data;
+  const groups = buildTimeline(data.scratched.world || [], data.world || {}, order);
+
+  res.render('timeline', {
+    title: 'Timeline',
+    groups,
+    order
+  });
+};
 
 export const getVisits = (req, res) => {
   const located = locateCountry(req, res);
