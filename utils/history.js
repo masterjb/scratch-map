@@ -55,15 +55,23 @@ export function buildHistory(entries, names, period, order = 'oldest') {
   for (const visit of flat) {
     if (!overlapsPeriod(visit, period.from, period.to)) continue;
     const undated = !visit.start;
+    const year = visit.year || (visit.start ? String(visit.start).slice(0, 4) : '');
+    const yearOnly = undated && Boolean(year);
     const end = visit.end || visit.start || '';
     rows.push({
       ...visit,
       undated,
-      fromLabel: undated ? 'Undated' : visit.start,
+      yearOnly,
+      yearLabel: year || '—',
+      fromLabel: yearOnly ? `${year} (no exact dates)` : undated ? 'Undated' : visit.start,
       toLabel: undated ? '—' : end,
       daysLabel: undated || visit.days == null ? '—' : String(visit.days),
       outside: undated ? '' : outsideNote(visit.start, end, period.from, period.to),
-      note: undated ? 'Undated. Complete the dates before using this on a form.' : outsideNote(visit.start, end, period.from, period.to)
+      note: yearOnly
+        ? `${year} (no exact dates)`
+        : undated
+          ? 'Undated. Complete the dates before using this on a form.'
+          : outsideNote(visit.start, end, period.from, period.to)
     });
   }
 
@@ -85,12 +93,13 @@ export function buildHistory(entries, names, period, order = 'oldest') {
 }
 
 export function historyToCsv(rows) {
-  const header = ['Country', 'Code', 'From', 'To', 'Days', 'Note'];
+  const header = ['Country', 'Code', 'Year', 'From', 'To', 'Days', 'Note'];
   const lines = [header.map(csvCell).join(',')];
   for (const row of rows) {
     lines.push([
       row.name,
       row.code,
+      row.yearLabel && row.yearLabel !== '—' ? row.yearLabel : (row.year || ''),
       row.undated ? '' : row.start,
       row.undated ? '' : (row.end || row.start),
       row.undated ? '' : String(visitDurationDays(row) ?? ''),
@@ -112,8 +121,8 @@ export function historyPlainText({ period, countries, undatedCount, rows }) {
       : 'No undated visits.',
     '',
     alignedTable(
-      ['Country', 'From', 'To', 'Days'],
-      (rows || []).map((row) => [row.name, row.fromLabel, row.toLabel, row.daysLabel])
+      ['Country', 'Year', 'From', 'To', 'Days'],
+      (rows || []).map((row) => [row.name, row.yearLabel || row.year || '—', row.fromLabel, row.toLabel, row.daysLabel])
     )
   ];
   return `${lines.join('\n')}\n`;

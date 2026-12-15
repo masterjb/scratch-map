@@ -91,7 +91,13 @@ describe('buildHistory', () => {
     const year = buildHistory(book(), names, { from: '2019-06-01', to: '2019-06-30' }, 'oldest');
     assert.deepEqual(year.rows.map((row) => row.id), ['fr-jun', 'fr-plain']);
     assert.equal(year.undatedCount, 1);
-    assert.equal(year.rows[1].fromLabel, 'Undated');
+    assert.equal(year.rows[1].fromLabel, '2019 (no exact dates)');
+    assert.equal(year.rows[1].yearLabel, '2019');
+
+    const thailand = buildHistory(book(), names, { from: '2018-06-01', to: '2018-06-30' }, 'oldest');
+    assert.deepEqual(thailand.rows.map((row) => row.id), ['de-2018']);
+    assert.equal(thailand.rows[0].fromLabel, '2018 (no exact dates)');
+    assert.equal(buildHistory(book(), names, { from: '2017-01-01', to: '2017-12-31' }, 'oldest').rows.length, 0);
     assert.equal(year.countries.map((country) => country.name).join(', '), 'France');
   });
 
@@ -122,20 +128,20 @@ describe('historyPlainText', () => {
       countries: [{ name: congo }, { name: emirates }, { name: ivory }, { name: surrogate }],
       undatedCount: 1,
       rows: [
-        { name: emirates, fromLabel: 'Undated', toLabel: '—', daysLabel: '—' },
-        { name: congo, fromLabel: '2019-01-05', toLabel: '2019-01-18', daysLabel: '14' },
-        { name: ivory, fromLabel: '2020-02-01', toLabel: '2020-02-01', daysLabel: '1' },
-        { name: surrogate, fromLabel: '2021-06-01', toLabel: '2021-06-03', daysLabel: '3' }
+        { name: emirates, yearLabel: '2018', fromLabel: 'Undated', toLabel: '—', daysLabel: '—' },
+        { name: congo, yearLabel: '2019', fromLabel: '2019-01-05', toLabel: '2019-01-18', daysLabel: '14' },
+        { name: ivory, yearLabel: '2020', fromLabel: '2020-02-01', toLabel: '2020-02-01', daysLabel: '1' },
+        { name: surrogate, yearLabel: '2021', fromLabel: '2021-06-01', toLabel: '2021-06-03', daysLabel: '3' }
       ]
     });
 
     const table = text.trimEnd().split('\n').slice(-5);
-    const header = ['Country', 'From', 'To', 'Days'];
+    const header = ['Country', 'Year', 'From', 'To', 'Days'];
     const body = [
-      ['United Arab Emirates', 'Undated', '—', '—'],
-      [congo, '2019-01-05', '2019-01-18', '14'],
-      [ivory, '2020-02-01', '2020-02-01', '1'],
-      [surrogate, '2021-06-01', '2021-06-03', '3']
+      ['United Arab Emirates', '2018', 'Undated', '—', '—'],
+      [congo, '2019', '2019-01-05', '2019-01-18', '14'],
+      [ivory, '2020', '2020-02-01', '2020-02-01', '1'],
+      [surrogate, '2021', '2021-06-01', '2021-06-03', '3']
     ];
     const widths = header.map((cell, index) => Math.max(
       Array.from(cell).length,
@@ -163,6 +169,7 @@ describe('historyPlainText', () => {
 
     const emiratesLine = table.find((line) => line.startsWith(emirates));
     const congoLine = table.find((line) => line.startsWith(congo));
+    assert.equal(emiratesLine.indexOf('2018'), congoLine.indexOf('2019'));
     assert.equal(emiratesLine.indexOf('Undated'), congoLine.indexOf('2019-01-05'));
     assert.equal(emiratesLine.indexOf('—'), congoLine.indexOf('2019-01-18'));
     assert.doesNotMatch(text, /\t/);
@@ -183,9 +190,11 @@ describe('historyToCsv', () => {
   test('writes headers, ISO dates, and escaped cells', () => {
     const history = buildHistory(book(), names, { from: '2020-01-01', to: '2020-12-31' }, 'oldest');
     const csv = historyToCsv(history.rows);
-    assert.match(csv, /^Country,Code,From,To,Days,Note\r\n/);
-    assert.match(csv, /Spain,ES,2019-12-20,2020-01-09,21,Starts before this period/);
-    assert.match(csv, /"Netherlands, ""Holland""",NL,2020-07-03,2020-07-03,1,/);
+    assert.match(csv, /^Country,Code,Year,From,To,Days,Note\r\n/);
+    assert.match(csv, /Spain,ES,2019,2019-12-20,2020-01-09,21,Starts before this period/);
+    assert.match(csv, /"Netherlands, ""Holland""",NL,2020,2020-07-03,2020-07-03,1,/);
+    const withYear = historyToCsv(buildHistory(book(), names, { from: '2018-01-01', to: '2018-12-31' }, 'oldest').rows);
+    assert.match(withYear, /Germany,DE,2018,,,,2018 \(no exact dates\)/);
   });
 });
 
@@ -234,9 +243,9 @@ test('history page and csv export', async () => {
     assert.match(csv.headers.get('content-type'), /text\/csv/);
     assert.match(csv.headers.get('content-disposition'), /travel-history_2019-01-01_to_2019-12-31\.csv/);
     const body = await csv.text();
-    assert.match(body, /^Country,Code,From,To,Days,Note/);
-    assert.match(body, /France,FR,2019-06-01,2019-06-21,21,/);
-    assert.match(body, /Undated\. Complete the dates/);
+    assert.match(body, /^Country,Code,Year,From,To,Days,Note/);
+    assert.match(body, /France,FR,2019,2019-06-01,2019-06-21,21,/);
+    assert.match(body, /2019 \(no exact dates\)/);
 
     const states = await fetch(`${app.base}/history?map=united-states-of-america&from=2019-01-01&to=2019-12-31`);
     const statesHtml = await states.text();

@@ -67,6 +67,7 @@ block content
           thead
             tr
               th Country
+              th Year
               th From
               th To
               th Days
@@ -77,6 +78,7 @@ block content
                   span.country
                     +flag(row.code)
                     span.country-name= row.name
+                td= row.yearLabel
                 td
                   = row.fromLabel
                   if row.outside
