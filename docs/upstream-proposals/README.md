@@ -27,7 +27,7 @@ Not proposed, on purpose:
 | 3 | `cursor/upstream-06-date-guards-8c07` | `develop` | none | 9 files, +233/−28 |
 | 4 | `cursor/upstream-03-home-visits-8c07` | `develop` | none | 5 files, +66/−14 |
 | 5 | `cursor/upstream-04-timeline-8c07` | `develop` | none; shares `visit-dates.js` with 3 and 6 | 10 files, +444/−1 |
-| 6 | `cursor/upstream-05-history-8c07` | `develop` | none; shares `visit-dates.js` with 3 and 5 | see branch |
+| 6 | `cursor/upstream-05-history-8c07` | `develop` | none; shares `visit-dates.js` with 3 and 5 | 11 files, +613/−1 |
 
 Compare links and paste-ready titles are in the files next to this one. The overview issue is `ISSUE.md`.
 
