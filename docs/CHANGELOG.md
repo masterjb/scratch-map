@@ -20,6 +20,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - Each visit stores a year, an optional `YYYY-MM-DD` start/end, and its own photo link
   - The same year can be used more than once
   - Existing `{code, year, url}` data is migrated on startup (timestamped `db.json` backup, database version stays `1.2`)
+  - Travel timeline at `/timeline` for world-country visits, grouped by year
   - See [VISITS](./VISITS.md)
 
 ### Planned

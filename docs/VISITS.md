@@ -58,3 +58,9 @@ The map popup uses `POST /scratch` for the first scratch and for removing a coun
 ## Upstream develop format
 
 `utils/visits-compat.js` can convert one visit to or from develop's `MM-DD-YYYY` strings. Startup does not run that conversion. A year-only visit becomes January 1 in the develop shape, and reading that date back does not restore "undated". If a database already contains develop-shaped `visits[].date` values, startup leaves them in place and logs a warning.
+
+## Timeline
+
+`/timeline` lists world-country visits, grouped by year. Newest first is the default; `?order=oldest` reverses the years and the dated visits inside each year. Undated visits stay at the bottom of their year either way. Visits with no year at all are grouped under "Undated" after every year. A range is listed under the year it started.
+
+Duration is inclusive. `2019-06-01` through `2019-06-21` is `21 days / 3 weeks`. A start date with no end date is `1 day`. Year-only visits are marked `undated` and have no duration. Visits on the other maps are not listed.
