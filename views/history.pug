@@ -1,0 +1,62 @@
+extends layout
+
+block content
+  link(rel='stylesheet', href='/css/history.css')
+
+  main.history-page
+    h1#title Travel history
+    p Visits on one map for a period of time. The table uses MM-DD-YYYY. The from/to fields use calendar dates.
+    nav.history-maps(aria-label='Map')
+      each item in maps
+        a(href=item.href class={active: item.active})= item.label
+    if error
+      p(role='alert') #{error}
+    nav.history-maps(aria-label='Period')
+      each preset in presets
+        a(href=preset.href class={active: preset.active}) Last #{preset.years} years
+    form(method='get' action='/history')
+      if map !== 'world'
+        input(type='hidden' name='map' value=map)
+      label
+        span From
+        input(type='date' name='from' value=period.custom ? period.from : '' required)
+      label
+        span To
+        input(type='date' name='to' value=period.to)
+      button(type='submit') Apply
+    p #{period.from} to #{period.to}. #{visitCount} visits.
+    if undatedCount
+      p #{undatedCount} undated visits are not listed.
+    p
+      a(href=csvHref) Download CSV
+      |  
+      a(href=csvExcelHref) CSV for Excel (;)
+      |  
+      button#history-copy(type='button') Copy
+    details
+      summary Plain text
+      pre#history-plain= plain
+    if rows.length === 0
+      p No visits in this period.
+    else
+      table.history-table
+        thead
+          tr
+            th Country
+            th Year
+            th From
+            th To
+            th Days
+        tbody
+          each row in rows
+            tr
+              td= row.name
+              td= row.yearLabel
+              td
+                = row.fromLabel
+                if row.note
+                  span.history-note= row.note
+              td= row.toLabel
+              td= row.daysLabel
+
+  script(src='/js/history-copy.js')

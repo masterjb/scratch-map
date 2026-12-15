@@ -14,6 +14,9 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Added
+- `/history` lists 1.3 visits in a period (last 3, 5, 7, or 10 years, or from/to). Partial overlaps keep their real dates. Plain text columns are padded with spaces. CSV accepts `sep=;` with a UTF-8 BOM for German Excel, and cells that start with `= + - @` or a tab/CR are prefixed with a quote. "Today" follows the container `TZ` (set `TZ=Europe/Berlin` on Unraid).
+
 ### Planned
 - Authentication
   - Local
