@@ -1,4 +1,4 @@
-import { localISODate } from './days.js';
+import { isPlausibleYear, localISODate } from './days.js';
 import { parseISODate } from './visits.js';
 import { buildTimeline, orderVisits, visitDurationDays } from './timeline.js';
 
@@ -93,9 +93,10 @@ export function buildHistory(entries, names, period, order = 'oldest') {
   };
 }
 
-export function historyToCsv(rows) {
+export function historyToCsv(rows, options = {}) {
+  const separator = options.separator === ';' ? ';' : ',';
   const header = ['Country', 'Code', 'Year', 'From', 'To', 'Days', 'Note'];
-  const lines = [header.map(csvCell).join(',')];
+  const lines = [header.map((cell) => csvCell(cell, separator)).join(separator)];
   for (const row of rows) {
     lines.push([
       row.name,
@@ -105,9 +106,10 @@ export function historyToCsv(rows) {
       row.undated ? '' : (row.end || row.start),
       row.undated ? '' : String(visitDurationDays(row) ?? ''),
       row.note || ''
-    ].map(csvCell).join(','));
+    ].map((cell) => csvCell(cell, separator)).join(separator));
   }
-  return `${lines.join('\r\n')}\r\n`;
+  const bom = options.bom ? '\uFEFF' : '';
+  return `${bom}${lines.join('\r\n')}\r\n`;
 }
 
 const PLAIN_TEXT_GAP = '  ';
@@ -151,7 +153,7 @@ function codePointLength(value) {
   return Array.from(String(value ?? '')).length;
 }
 
-export function historyHref({ years, from, to, order, map, csv = false } = {}) {
+export function historyHref({ years, from, to, order, map, csv = false, sep } = {}) {
   const params = new URLSearchParams();
   if (map && map !== 'world') params.set('map', map);
   if (from) {
@@ -161,6 +163,7 @@ export function historyHref({ years, from, to, order, map, csv = false } = {}) {
     params.set('years', String(years));
   }
   if (order === 'newest') params.set('order', 'newest');
+  if (sep === ';') params.set('sep', ';');
   const query = params.toString();
   const path = csv ? '/history.csv' : '/history';
   return query ? `${path}?${query}` : path;
@@ -175,7 +178,7 @@ function overlapsPeriod(visit, from, to) {
     const end = visit.end && parseISODate(visit.end) ? visit.end : visit.start;
     return visit.start <= to && end >= from;
   }
-  if (visit.year && /^[0-9]{1,4}$/.test(String(visit.year))) {
+  if (visit.year && isPlausibleYear(String(visit.year))) {
     const year = String(visit.year).padStart(4, '0');
     return `${year}-01-01` <= to && `${year}-12-31` >= from;
   }
@@ -206,8 +209,10 @@ function shiftYears(iso, delta) {
   return `${String(year).padStart(4, '0')}-${String(parsed.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-function csvCell(value) {
-  const text = value == null ? '' : String(value);
-  if (/[",\r\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+function csvCell(value, separator = ',') {
+  let text = value == null ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  const pattern = new RegExp(`["${separator === ';' ? ';' : ','}\\r\\n]`);
+  if (pattern.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
 }

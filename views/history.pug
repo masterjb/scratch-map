@@ -19,6 +19,8 @@ block content
         a.history-preset(href=preset.href class={active: preset.active} aria-current=preset.active ? 'true' : undefined) Last #{preset.years} years
 
     form.history-range(method='get' action='/history')
+      if map && map !== 'world'
+        input(type='hidden' name='map' value=map)
       if order === 'newest'
         input(type='hidden' name='order' value='newest')
       label
@@ -50,6 +52,7 @@ block content
 
     div.history-actions
       a.history-action(href=csvHref) Download CSV
+      a.history-action(href=csvExcelHref) CSV for Excel (;)
       a.history-toggle(href=oldestHref class={active: order === 'oldest'}) Oldest first
       a.history-toggle(href=newestHref class={active: order === 'newest'}) Newest first
       button#history-copy.history-action(type='button') Copy

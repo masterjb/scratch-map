@@ -43,6 +43,7 @@ export const getHistory = (req, res) => {
     oldestHref: historyHref({ ...hrefPeriod(period), order: 'oldest', map }),
     newestHref: historyHref({ ...hrefPeriod(period), order: 'newest', map }),
     csvHref: historyHref({ ...hrefPeriod(period), order, map, csv: true }),
+    csvExcelHref: historyHref({ ...hrefPeriod(period), order, map, csv: true, sep: ';' }),
     plain: historyPlainText({ period, ...report }),
     ...report
   });
@@ -56,12 +57,18 @@ export const getHistoryCsv = (req, res) => {
     return res.status(422).type('text/plain').send(resolved.message);
   }
 
+  const separator = new URLSearchParams((req.originalUrl || '').split('?')[1] || '').get('sep');
+  if (separator != null && separator !== ',' && separator !== ';') {
+    return res.status(422).type('text/plain').send('Invalid separator');
+  }
+  const semicolon = separator === ';';
+
   const order = req.query.order === 'newest' ? 'newest' : 'oldest';
   const report = reportFor(selected.map, resolved, order);
   res.status(200)
     .type('text/csv; charset=utf-8')
     .set('Content-Disposition', `attachment; filename="${csvFilename(resolved)}"`)
-    .send(historyToCsv(report.rows));
+    .send(historyToCsv(report.rows, { separator: semicolon ? ';' : ',', bom: semicolon }));
 };
 
 function reportFor(map, period, order) {
