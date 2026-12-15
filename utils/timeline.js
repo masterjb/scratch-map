@@ -144,6 +144,49 @@ function visitDayCount(visit) {
   return visitDurationDays(visit);
 }
 
+// One row per country, most days first. Days are unique within that
+// country. A year-only visit adds to the visit count and sets undated,
+// and it does not invent any days.
+export function rankCountries(visits) {
+  const byCode = new Map();
+
+  for (const visit of visits || []) {
+    if (!visit || !visit.code) continue;
+    if (!byCode.has(visit.code)) {
+      byCode.set(visit.code, {
+        code: visit.code,
+        name: visit.name || visit.code,
+        visits: 0,
+        undated: false,
+        days: new Set()
+      });
+    }
+    const row = byCode.get(visit.code);
+    row.visits += 1;
+    if (visit.name) row.name = visit.name;
+    if (!visit.start) {
+      row.undated = true;
+    } else {
+      for (const key of visitDayKeys(visit)) row.days.add(key);
+    }
+  }
+
+  const ranked = [...byCode.values()].map((row) => ({
+    code: row.code,
+    name: row.name,
+    visits: row.visits,
+    undated: row.undated,
+    days: row.days.size
+  }));
+  ranked.sort((a, b) => b.days - a.days || a.name.localeCompare(b.name) || a.code.localeCompare(b.code));
+
+  const widest = ranked.reduce((max, row) => Math.max(max, row.days), 0);
+  return ranked.map((row) => ({
+    ...row,
+    share: widest ? Math.round((row.days / widest) * 1000) / 10 : 0
+  }));
+}
+
 export function visitDayKeys(visit) {
   const start = parseISODate(visit && visit.start);
   if (!start) return [];

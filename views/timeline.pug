@@ -9,8 +9,8 @@ block content
     p.timeline-intro World map visits, grouped by the year they started.
 
     div.timeline-toolbar(data-order=order)
-      a.timeline-toggle(href='/timeline?order=newest', class={active: order === 'newest'}) Newest first
-      a.timeline-toggle(href='/timeline?order=oldest', class={active: order === 'oldest'}) Oldest first
+      a.timeline-toggle(href=newestHref, class={active: order === 'newest'}) Newest first
+      a.timeline-toggle(href=oldestHref, class={active: order === 'oldest'}) Oldest first
 
     if groups.length === 0
       p.timeline-empty
@@ -33,6 +33,24 @@ block content
             dd #{stats.longestDays} days
             if stats.longestLabel
               span.timeline-stat-note= stats.longestLabel
+
+      if ranking.length
+        section.timeline-ranks(aria-label="Countries by days")
+          h2 Countries by days
+          ol.timeline-rank-list
+            each row in rankingShown
+              li.timeline-rank
+                div.timeline-rank-name
+                  +countryLabel(row)
+                  if row.undated
+                    span.timeline-tag Includes undated visits
+                div.timeline-rank-track
+                  span.timeline-rank-bar(style=`width: ${row.share}%` aria-hidden="true")
+                p.timeline-rank-count
+                  span= row.days === 1 ? '1 day' : `${row.days} days`
+                  span= row.visits === 1 ? '1 visit' : `${row.visits} visits`
+          if ranking.length > 10
+            a.timeline-ranks-toggle(href=ranksHref)= ranks === 'all' ? 'Show top 10' : `Show all ${ranking.length}`
 
       div.timeline-spine
         each group in groups

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { buildTimeline, formatDuration, timelineStats, visitDurationDays } from '../utils/timeline.js';
+import { buildTimeline, formatDuration, rankCountries, timelineStats, visitDurationDays } from '../utils/timeline.js';
 import { startApp } from './helpers.js';
 
 describe('duration', () => {
@@ -46,6 +46,32 @@ describe('totals', () => {
 
     assert.equal(stats.days, 12);
     assert.equal(stats.longestDays, 10);
+  });
+});
+
+describe('country ranking', () => {
+  test('sums unique days, keeps undated visits, and sorts by days', () => {
+    const ranked = rankCountries([
+      { code: 'FR', name: 'France', start: '2019-06-01', end: '2019-06-10', days: 10 },
+      { code: 'FR', name: 'France', start: '2019-06-08', end: '2019-06-20', days: 13 },
+      { code: 'FR', name: 'France', start: '', end: '', year: '2019' },
+      { code: 'ES', name: 'Spain', start: '2019-12-20', end: '2020-01-09', days: 21 },
+      { code: 'DE', name: 'Germany', start: '', end: '', year: '2018' },
+      { code: 'IT', name: 'Italy', start: '2018-09-02', end: '2018-09-06', days: 5 }
+    ]);
+
+    assert.deepEqual(ranked.map((row) => row.code), ['ES', 'FR', 'IT', 'DE']);
+    assert.equal(ranked[0].days, 21);
+    assert.equal(ranked[0].visits, 1);
+    assert.equal(ranked[0].share, 100);
+    assert.equal(ranked[1].days, 20);
+    assert.equal(ranked[1].visits, 3);
+    assert.equal(ranked[1].undated, true);
+    assert.equal(ranked[1].share, 95.2);
+    assert.equal(ranked[2].days, 5);
+    assert.equal(ranked[3].days, 0);
+    assert.equal(ranked[3].visits, 1);
+    assert.equal(ranked[3].undated, true);
   });
 });
 
@@ -156,6 +182,12 @@ test('timeline page lists world visits and skips other maps', async () => {
     assert.match(newest, /21 days \/ 3 weeks/);
     assert.match(newest, /4 visits/);
     assert.match(newest, /Photos/);
+    assert.match(newest, /Countries by days/);
+    assert.match(newest, /Includes undated visits/);
+    const ranks = newest.slice(newest.indexOf('Countries by days'), newest.indexOf('timeline-spine'));
+    assert.ok(ranks.indexOf('France') < ranks.indexOf('Italy'));
+    assert.ok(ranks.indexOf('Italy') < ranks.indexOf('Germany'));
+    assert.match(ranks, /25 days/);
     assert.match(newest, /Days away[\s\S]{0,80}46/);
     assert.match(newest, /Countries[\s\S]{0,40}3/);
     assert.match(newest, /Continues into 2020/);
@@ -176,6 +208,28 @@ test('timeline page lists world visits and skips other maps', async () => {
 
     const fallback = await fetch(`${app.base}/timeline?order=sideways`);
     assert.match(await fallback.text(), /data-order="newest"/);
+
+    const rankedCodes = ['SE', 'PT', 'PL', 'NO', 'NL', 'IE', 'GR', 'DK', 'CH', 'BE', 'AT'];
+    for (let i = 0; i < rankedCodes.length; i += 1) {
+      const length = rankedCodes.length - i;
+      const end = `2018-01-${String(length).padStart(2, '0')}`;
+      const response = await fetch(`${app.base}/api/visits/world/${rankedCodes[i]}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ start: '2018-01-01', end, url: '' })
+      });
+      assert.equal(response.status, 200);
+    }
+
+    const top = await (await fetch(`${app.base}/timeline`)).text();
+    assert.match(top, /Show all/);
+    assert.doesNotMatch(top.slice(top.indexOf('Countries by days'), top.indexOf('timeline-spine')), /Austria/);
+
+    const all = await (await fetch(`${app.base}/timeline?ranks=all`)).text();
+    const allRanks = all.slice(all.indexOf('Countries by days'), all.indexOf('timeline-spine'));
+    assert.match(allRanks, /Austria/);
+    assert.match(all, /Show top 10/);
+    assert.match(all, /href="\/timeline\?order=oldest&amp;ranks=all"|href="\/timeline\?order=oldest&ranks=all"/);
 
     const home = await fetch(`${app.base}/`);
     assert.equal(home.status, 200);

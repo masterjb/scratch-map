@@ -1,5 +1,5 @@
 import { validTypes, getConnection } from '../utils/database.js';
-import { buildTimeline, timelineStats } from '../utils/timeline.js';
+import { buildTimeline, rankCountries, timelineStats } from '../utils/timeline.js';
 import {
   createVisit,
   refreshMirror,
@@ -9,17 +9,34 @@ import {
 
 const visitIdPattern = /^[A-Za-z0-9-]{1,80}$/;
 
+function timelineHref(order, ranks) {
+  const params = new URLSearchParams();
+  if (order === 'oldest') params.set('order', 'oldest');
+  if (ranks === 'all') params.set('ranks', 'all');
+  const query = params.toString();
+  return query ? `/timeline?${query}` : '/timeline';
+}
+
 export const getTimeline = (req, res) => {
   const order = req.query.order === 'oldest' ? 'oldest' : 'newest';
+  const ranks = req.query.ranks === 'all' ? 'all' : 'top';
   const data = getConnection().data;
   const groups = buildTimeline(data.scratched.world || [], data.world || {}, order);
-  const stats = timelineStats(groups.flatMap((group) => group.visits));
+  const visits = groups.flatMap((group) => group.visits);
+  const ranking = rankCountries(visits);
+  const rankingShown = ranks === 'all' ? ranking : ranking.slice(0, 10);
 
   res.render('timeline', {
     title: 'Timeline',
     groups,
     order,
-    stats
+    ranks,
+    stats: timelineStats(visits),
+    ranking,
+    rankingShown,
+    newestHref: timelineHref('newest', ranks),
+    oldestHref: timelineHref('oldest', ranks),
+    ranksHref: timelineHref(order, ranks === 'all' ? 'top' : 'all')
   });
 };
 
