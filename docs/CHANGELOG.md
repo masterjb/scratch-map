@@ -25,6 +25,14 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - A flag for every world-map country on the timeline, ranking, and travel history. A country code badge is used when no flag file exists.
   - See [VISITS](./VISITS.md)
 
+### Fixed
+- Visit dates are limited to 1900 through ten years ahead, and one visit cannot run longer than 1098 days. Day totals merge ranges instead of listing every day.
+- Removing a scratched country asks first and says how many visits will be deleted. `db.json` is copied before a delete and about once a day. `BACKUP_KEEP` (default 10) drops older copies.
+- Timeline, ranking, and history can show any map (`?map=`). Flags stay on the world map.
+- The home page and the share page list every visit, with its year, dates, and link.
+- History copy works over plain HTTP. A year-only visit keeps its year. CSV can use `;` for German Excel, and formula-like cells are quoted.
+- An upstream 1.3 database is converted on startup. The first scratch with dates is one request. "Today" follows the container `TZ`.
+
 ### Planned
 - Authentication
   - Local
