@@ -4,13 +4,15 @@ This repository is Johann's fork of [ad3m3r5/scratch-map](https://github.com/ad3
 
 ## Image
 
-After a push to `main` passes tests, GitHub Actions publishes:
+After a push to `main` passes tests, GitHub Actions publishes an amd64 image:
 
 - `ghcr.io/masterjb/scratch-map:latest`
-- `ghcr.io/masterjb/scratch-map:1.2.4` (the `version` in `package.json`)
 - `ghcr.io/masterjb/scratch-map:sha-<commit>`
+- `ghcr.io/masterjb/scratch-map:1.2.4` only when `package.json` `version` changed on that push, or when the push is a git tag
 
-Pull requests run the tests and do not push an image. The workflow file is `.github/workflows/fork-ci.yaml`. It does not log in to Docker Hub.
+Pull requests run the tests. A branch push that is not `main` does not run this workflow again, so a pull request is not tested twice. The workflow does not build arm images. The workflow file is `.github/workflows/fork-ci.yaml`. It does not log in to Docker Hub.
+
+On Unraid, pin a `sha-` tag when you want the container to stay on the build you installed. `latest` moves on every push to `main`. The `sha-` tag is the commit that built that image, so it does not get overwritten.
 
 GitHub Container Registry packages are private until you change them. Unraid can pull a private image only if the Docker client is logged in. For a home server, open the package (Package settings → Change visibility → Public) after the first successful publish: `https://github.com/masterjb/scratch-map/pkgs/container/scratch-map`
 
