@@ -4,7 +4,7 @@ import validator from 'validator';
 
 import { writeBackup } from '../utils/backup.js';
 import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
-import { syncLegacyVisit } from '../utils/visits.js';
+import { homeVisitRows, syncLegacyVisit } from '../utils/visits.js';
 
 const maxURLLength = 1024;
 const validatorURLOptions = {
@@ -17,6 +17,7 @@ export const getHome = ((req, res, next) => {
   let scratched = dbData.scratched;
 
   let unscratchedLists = {};
+  let visitLists = {};
   for (let i = 0; i < validTypes.length; i++) {
 
     // get list of unscratched entities
@@ -26,14 +27,7 @@ export const getHome = ((req, res, next) => {
       if (index == -1) unscratchedLists[validTypes[i]][key] = value;
     }
 
-    // add names to scratched list
-    for (let j = 0; j < scratched[validTypes[i]].length; j++) {
-      for (const [key, value] of Object.entries(dbData[validTypes[i]])) {
-        if (scratched[validTypes[i]][j].code == key) {
-          scratched[validTypes[i]][j].name = value;
-        }
-      }
-    }
+    visitLists[validTypes[i]] = homeVisitRows(scratched[validTypes[i]], dbData[validTypes[i]]);
   }
 
   res.render('index', {
@@ -42,7 +36,7 @@ export const getHome = ((req, res, next) => {
     validTypes,
     parseTypeName,
     unscratchedLists,
-    scratchedLists: scratched
+    scratchedLists: visitLists
   });
 });
 
@@ -76,12 +70,14 @@ export const getView = ((req, res, next) => {
     res.status(404).render('error', { status: '404', message: `${req.originalUrl} Not Found` });
   } else {
     let scratchedObjects = getConnection().data.scratched[mapType];
+    let visitRows = homeVisitRows(scratchedObjects, getConnection().data[mapType]);
 
     res.render('view', {
       title: parseTypeName(mapType),
       mapType,
       validTypes,
       scratchedObjects,
+      visitRows,
       mapSVG: fs.readFileSync(path.join(global.__rootDir, `/public/images/${mapType}.svg`))
     });
   }

@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   createVisit,
+  homeVisitRows,
   refreshMirror,
   syncLegacyVisit,
   validateVisitInput
@@ -137,4 +138,22 @@ describe('mirror and legacy sync', () => {
     assert.equal(entry.visits.length, 2);
     assert.equal(entry.year, '2021');
   });
+});
+
+test('home rows list every visit with its year and dates', () => {
+  const rows = homeVisitRows([
+    {
+      code: 'FR',
+      year: '2019',
+      url: 'https://example.com/a',
+      visits: [
+        { year: '2019', start: '2019-06-01', end: '2019-06-10', url: 'https://example.com/a' },
+        { year: '2020', start: '', end: '', url: '' }
+      ]
+    }
+  ], { FR: 'France' });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].dates, '2019-06-01 – 2019-06-10');
+  assert.equal(rows[1].dates, '2020 (no exact dates)');
+  assert.equal(rows[1].name, 'France');
 });

@@ -39,13 +39,16 @@ block content
                 tr
                   th Name
                   th Year
+                  th Dates
                   th Link
                 each val in scratchedLists[validTypes[i]]
                   tr
                     td #{val.name}
                     td #{val.year}
+                    td #{val.dates}
                     td
-                      a(href!=val.url target='_blank') !{val.url}
+                      if val.url
+                        a(href!=val.url target='_blank') !{val.url}
         - if (validTypes[i+1] !== undefined)
             div.section-column
               button.section-collapsible-button
@@ -68,13 +71,16 @@ block content
                     tr
                       th Name
                       th Year
+                      th Dates
                       th Link
                     each val in scratchedLists[validTypes[i+1]]
                       tr
                         td #{val.name}
                         td #{val.year}
+                        td #{val.dates}
                         td
-                          a(href!=val.url target='_blank') !{val.url}
+                          if val.url
+                            a(href!=val.url target='_blank') !{val.url}
 
   script.
     var collapsibles = document.querySelectorAll('.section-collapsible-button');

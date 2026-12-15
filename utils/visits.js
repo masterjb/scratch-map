@@ -217,3 +217,23 @@ export function formatDateRange(visit) {
   if (!visit.end || visit.end === visit.start) return visit.start;
   return `${visit.start} – ${visit.end}`;
 }
+
+export function homeVisitRows(entries, names = {}) {
+  const rows = [];
+  for (const entry of entries || []) {
+    const name = names[entry.code] || entry.code;
+    const visits = Array.isArray(entry.visits) && entry.visits.length
+      ? entry.visits
+      : [{ year: entry.year || '', start: '', end: '', url: entry.url || '' }];
+    for (const visit of visits) {
+      const year = visit.year || (visit.start ? String(visit.start).slice(0, 4) : '');
+      rows.push({
+        name,
+        year: year || '—',
+        dates: visit.start ? formatDateRange(visit) : (year ? `${year} (no exact dates)` : '—'),
+        url: visit.url || ''
+      });
+    }
+  }
+  return rows;
+}

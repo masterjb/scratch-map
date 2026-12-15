@@ -183,3 +183,24 @@ test('deleting the last visit unscratches the country', async () => {
     await app.cleanup();
   }
 });
+
+test('home and share list every visit, not only the earliest', async () => {
+  const app = await startApp();
+  try {
+    await postVisit(app.base, 'world', 'FR', { start: '2019-06-01', end: '2019-06-10', url: 'https://example.com/a' });
+    await postVisit(app.base, 'world', 'FR', { year: '2020', url: '' });
+
+    const home = await (await fetch(`${app.base}/`)).text();
+    assert.match(home, /Visited \(2\)/);
+    assert.match(home, /2019-06-01/);
+    assert.match(home, /2020 \(no exact dates\)/);
+    assert.match(home, /example\.com/);
+
+    const share = await (await fetch(`${app.base}/view/world`)).text();
+    assert.match(share, /Visits \(2\)/);
+    assert.match(share, /2019-06-01/);
+    assert.match(share, /2020 \(no exact dates\)/);
+  } finally {
+    await app.cleanup();
+  }
+});
