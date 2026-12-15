@@ -4,6 +4,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { listBackups, writeBackup } from '../utils/backup.js';
 import { migrateVisitsIfNeeded } from '../utils/visits-migrate.js';
 import { backupNames, readDb, startApp } from './helpers.js';
 
@@ -166,5 +167,27 @@ test('startup renames 1.0 countries and then adds visits', async () => {
     assert.equal(italy.visits[0].start, '');
   } finally {
     await app.cleanup();
+  }
+});
+
+test('migration backups rotate with BACKUP_KEEP like other backups', async () => {
+  const previous = process.env.BACKUP_KEEP;
+  process.env.BACKUP_KEEP = '2';
+  const dir = await mkdtemp(path.join(tmpdir(), 'scratch-map-mig-'));
+  const dbFile = path.join(dir, 'db.json');
+  await writeFile(dbFile, JSON.stringify({
+    version: '1.2',
+    scratched: { world: [{ code: 'FR', year: '2019', url: '' }] }
+  }));
+  try {
+    const db = { data: JSON.parse(await readFile(dbFile, 'utf8')) };
+    migrateVisitsIfNeeded(db, dbFile);
+    writeBackup(dbFile);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    writeBackup(dbFile);
+    assert.equal(listBackups(dbFile).length, 2);
+  } finally {
+    if (previous == null) delete process.env.BACKUP_KEEP;
+    else process.env.BACKUP_KEEP = previous;
   }
 });
