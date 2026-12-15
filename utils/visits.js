@@ -150,8 +150,8 @@ function yearNumber(year) {
 
 /**
  * Oldest first. Empty years sort last. Within a year, dated visits sort by
- * start date and undated visits sort after them. A range belongs to the
- * year of its start date (stored on the visit).
+ * start date and undated visits sort after them. Equal start and end dates
+ * break ties by country name, then code, then visit id.
  */
 export function compareVisits(a, b) {
   const yearDiff = yearNumber(a.year) - yearNumber(b.year);
@@ -167,6 +167,10 @@ export function compareVisits(a, b) {
   if ((a.end || '') !== (b.end || '')) {
     return (a.end || '') < (b.end || '') ? -1 : 1;
   }
+  const nameDiff = String(a.name || '').localeCompare(String(b.name || ''));
+  if (nameDiff !== 0) return nameDiff;
+  const codeDiff = String(a.code || '').localeCompare(String(b.code || ''));
+  if (codeDiff !== 0) return codeDiff;
   return String(a.id || '').localeCompare(String(b.id || ''));
 }
 

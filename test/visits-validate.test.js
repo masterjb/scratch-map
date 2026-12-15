@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  compareVisits,
   createVisit,
   homeVisitRows,
   refreshMirror,
@@ -138,6 +139,18 @@ describe('mirror and legacy sync', () => {
     assert.equal(entry.visits.length, 2);
     assert.equal(entry.year, '2021');
   });
+});
+
+test('equal start dates sort by country name, then code, then id', () => {
+  const shared = { year: '2019', start: '2019-06-01', end: '2019-06-03' };
+  const rows = [
+    { ...shared, name: 'Spain', code: 'ES', id: 'a' },
+    { ...shared, name: 'France', code: 'FR', id: 'b' },
+    { ...shared, name: 'France', code: 'FR', id: 'a' },
+    { ...shared, name: 'France', code: 'AA', id: 'z' }
+  ];
+  const ordered = [...rows].sort(compareVisits).map((row) => `${row.name}:${row.code}:${row.id}`);
+  assert.deepEqual(ordered, ['France:AA:z', 'France:FR:a', 'France:FR:b', 'Spain:ES:a']);
 });
 
 test('home rows list every visit with its year and dates', () => {
