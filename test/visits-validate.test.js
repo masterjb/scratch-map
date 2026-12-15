@@ -14,7 +14,9 @@ describe('validateVisitInput', () => {
   test('allows a year-only visit and a blank visit', () => {
     const yearOnly = validateVisitInput({ year: '2019', start: '', end: '', url: '' });
     assert.equal(yearOnly.ok, true);
-    assert.deepEqual(yearOnly.value, { year: '2019', start: '', end: '', url: '' });
+    assert.deepEqual(yearOnly.value, {
+      year: '2019', start: '', end: '', url: '', type: 'stay', comment: ''
+    });
 
     const blank = validateVisitInput({});
     assert.equal(blank.ok, true);
@@ -82,6 +84,31 @@ describe('validateVisitInput', () => {
     assert.equal(result.ok, true);
     assert.equal(result.value.year, '2019');
     assert.equal(result.value.url, 'https://example.com/a');
+    assert.equal(result.value.type, 'stay');
+    assert.equal(result.value.comment, '');
+  });
+
+  test('defaults type to stay and keeps a transit comment', () => {
+    const stay = validateVisitInput({ year: '2019' });
+    assert.equal(stay.value.type, 'stay');
+    assert.equal(stay.value.comment, '');
+
+    const transit = validateVisitInput({
+      type: ' transit ',
+      comment: '  Drove through\nwithout stopping.  '
+    });
+    assert.equal(transit.ok, true);
+    assert.equal(transit.value.type, 'transit');
+    assert.equal(transit.value.comment, 'Drove through without stopping.');
+  });
+
+  test('rejects an unknown type, a non-string, and a comment over 200 characters', () => {
+    assert.equal(validateVisitInput({ type: 'holiday' }).message, 'Invalid visit type');
+    assert.equal(validateVisitInput({ type: 'Stay' }).message, 'Invalid visit type');
+    assert.equal(validateVisitInput({ type: 1 }).message, 'Invalid data type');
+    assert.equal(validateVisitInput({ comment: 12 }).message, 'Invalid data type');
+    assert.equal(validateVisitInput({ comment: 'x'.repeat(201) }).message, 'Comment is too long');
+    assert.equal(validateVisitInput({ comment: 'x'.repeat(200) }).ok, true);
   });
 });
 
@@ -114,7 +141,11 @@ describe('mirror and legacy sync', () => {
     assert.equal(created.visits[0].year, '2019');
     assert.equal(created.visits[0].start, '');
     const id = created.visits[0].id;
+    assert.equal(created.visits[0].type, 'stay');
+    assert.equal(created.visits[0].comment, '');
 
+    created.visits[0].type = 'transit';
+    created.visits[0].comment = 'Night train';
     created.year = '2020';
     created.url = '';
     syncLegacyVisit(created);
@@ -122,6 +153,8 @@ describe('mirror and legacy sync', () => {
     assert.equal(created.visits[0].id, id);
     assert.equal(created.visits[0].year, '2020');
     assert.equal(created.visits[0].url, '');
+    assert.equal(created.visits[0].type, 'transit');
+    assert.equal(created.visits[0].comment, 'Night train');
   });
 
   test('does not rewrite dated or multiple visits', () => {
@@ -169,4 +202,25 @@ test('home rows list every visit with its year and dates', () => {
   assert.equal(rows[0].dates, '2019-06-01 – 2019-06-10');
   assert.equal(rows[1].dates, '2020 (no exact dates)');
   assert.equal(rows[1].name, 'France');
+  assert.equal(rows[0].type, 'stay');
+  assert.equal(rows[0].comment, '');
+});
+
+test('home rows carry a transit marker and the comment text', () => {
+  const rows = homeVisitRows([
+    {
+      code: 'LU',
+      visits: [{
+        year: '2019',
+        start: '2019-07-01',
+        end: '2019-07-01',
+        url: '',
+        type: 'transit',
+        comment: '<b>drove through</b>'
+      }]
+    }
+  ], { LU: 'Luxembourg' });
+  assert.equal(rows[0].transit, true);
+  assert.equal(rows[0].typeLabel, 'Passing through');
+  assert.equal(rows[0].comment, '<b>drove through</b>');
 });

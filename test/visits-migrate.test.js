@@ -28,14 +28,17 @@ test('old entries gain one visit, including a blank year, and the file is backed
   assert.ok(first.backup);
   assert.equal(await readFile(first.backup, 'utf8'), original);
   assert.equal(db.data.version, '1.2');
-  assert.equal(db.data.visitsSchema, 1);
+  assert.equal(db.data.visitsSchema, 2);
   assert.equal(db.data.scratched.world[0].year, '2019');
   assert.equal(db.data.scratched.world[0].url, 'https://example.com/fr');
   assert.equal(db.data.scratched.world[0].visits.length, 1);
   assert.equal(db.data.scratched.world[0].visits[0].year, '2019');
   assert.equal(db.data.scratched.world[0].visits[0].start, '');
+  assert.equal(db.data.scratched.world[0].visits[0].type, 'stay');
+  assert.equal(db.data.scratched.world[0].visits[0].comment, '');
   assert.equal(db.data.scratched.world[1].visits[0].year, '');
   assert.equal(db.data.scratched.world[1].visits[0].url, '');
+  assert.equal(db.data.scratched.world[1].visits[0].type, 'stay');
 
   const id = db.data.scratched.world[0].visits[0].id;
   const second = migrateVisitsIfNeeded(db, dbFile);
@@ -94,11 +97,14 @@ test('upstream 1.3 visits convert to dated visits and version returns to 1.2', (
     const result = migrateVisitsIfNeeded(db, null);
     assert.equal(result.converted, 1);
     assert.equal(db.data.version, '1.2');
-    assert.equal(db.data.visitsSchema, 1);
+    assert.equal(db.data.visitsSchema, 2);
     const visit = db.data.scratched.world[0].visits[0];
     assert.equal(visit.start, '2019-06-01');
     assert.equal(visit.end, '2019-06-21');
+    assert.equal(visit.type, 'stay');
+    assert.equal(visit.comment, '');
     assert.equal(visit.date, undefined);
+    assert.equal(db.data.scratched.world[0].visits[1].type, undefined);
     assert.equal(db.data.scratched.world[0].year, '2019');
     assert.equal(db.data.scratched.world[0].visits[1].date, 'not-a-date');
     assert.match(warnings[0], /could not be converted/);
@@ -121,7 +127,7 @@ test('startup migrates a 1.2 file once and a 1.0 countries list', async () => {
     const migrated = await readDb(app.dir);
     const france = migrated.scratched.world.find((entry) => entry.code === 'FR');
     assert.equal(migrated.version, '1.2');
-    assert.equal(migrated.visitsSchema, 1);
+    assert.equal(migrated.visitsSchema, 2);
     assert.equal(france.year, '2019');
     assert.equal(france.visits.length, 1);
     assert.equal(france.visits[0].year, '2019');
@@ -168,6 +174,63 @@ test('startup renames 1.0 countries and then adds visits', async () => {
   } finally {
     await app.cleanup();
   }
+});
+
+test('schema 1 visits gain stay and an empty comment once, and the file is backed up', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'scratch-map-mig-'));
+  const dbFile = path.join(dir, 'db.json');
+  const original = {
+    version: '1.2',
+    visitsSchema: 1,
+    scratched: {
+      world: [{
+        code: 'FR',
+        year: '2019',
+        url: '',
+        visits: [
+          { id: 'dated', year: '2019', start: '2019-06-01', end: '2019-06-03', url: '' },
+          { id: 'noted', year: '2019', start: '', end: '', url: '', type: 'transit', comment: '  night\ntrain  ' },
+          { id: 'long', year: '2019', start: '', end: '', url: '', comment: 'x'.repeat(205) },
+          { id: 'odd', year: '2019', start: '', end: '', url: '', type: 'holiday' }
+        ]
+      }]
+    }
+  };
+  await writeFile(dbFile, JSON.stringify(original));
+  const db = { data: JSON.parse(JSON.stringify(original)) };
+
+  const first = migrateVisitsIfNeeded(db, dbFile);
+  assert.equal(first.migrated, true);
+  assert.equal(first.typed, 4);
+  assert.ok(first.backup);
+  assert.equal(await readFile(first.backup, 'utf8'), JSON.stringify(original));
+  assert.equal(db.data.version, '1.2');
+  assert.equal(db.data.visitsSchema, 2);
+
+  const visits = db.data.scratched.world[0].visits;
+  assert.equal(visits[0].id, 'dated');
+  assert.equal(visits[0].type, 'stay');
+  assert.equal(visits[0].comment, '');
+  assert.equal(visits[0].start, '2019-06-01');
+  assert.equal(visits[1].type, 'transit');
+  assert.equal(visits[1].comment, 'night train');
+  assert.equal(visits[2].comment, 'x'.repeat(200));
+  assert.equal(visits[3].type, 'stay');
+
+  const second = migrateVisitsIfNeeded(db, dbFile);
+  assert.equal(second.migrated, false);
+  assert.equal(second.backup, null);
+  assert.equal(visits[1].comment, 'night train');
+  assert.equal((await backupNames(dir)).length, 1);
+
+  visits.push({ id: 'fresh', year: '2020', start: '', end: '', url: '' });
+  const third = migrateVisitsIfNeeded(db, dbFile);
+  assert.equal(third.migrated, true);
+  assert.equal(third.typed, 1);
+  assert.equal(visits[4].type, 'stay');
+  assert.equal(visits[4].comment, '');
+  const fourth = migrateVisitsIfNeeded(db, dbFile);
+  assert.equal(fourth.migrated, false);
 });
 
 test('migration backups rotate with BACKUP_KEEP like other backups', async () => {

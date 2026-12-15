@@ -3,6 +3,7 @@ import { parseISODate } from './visits.js';
 import { buildTimeline, orderVisits, visitDurationDays } from './timeline.js';
 
 const DEFAULT_PRESET = 5;
+export const PLAIN_COMMENT_WIDTH = 40;
 
 export function todayISO(now = new Date(), timeZone = process.env.TZ) {
   return localISODate(now, timeZone);
@@ -67,6 +68,9 @@ export function buildHistory(entries, names, period, order = 'oldest') {
       fromLabel: yearOnly ? `${year} (no exact dates)` : undated ? 'Undated' : visit.start,
       toLabel: undated ? '—' : end,
       daysLabel: undated || visit.days == null ? '—' : String(visit.days),
+      type: visit.transit ? 'transit' : 'stay',
+      typeLabel: visit.typeLabel || (visit.transit ? 'Passing through' : 'Stay'),
+      comment: typeof visit.comment === 'string' ? visit.comment : '',
       note: yearOnly
         ? `${year} (no exact dates)`
         : undated
@@ -94,7 +98,7 @@ export function buildHistory(entries, names, period, order = 'oldest') {
 
 export function historyToCsv(rows, options = {}) {
   const separator = options.separator === ';' ? ';' : ',';
-  const header = ['Country', 'Code', 'Year', 'From', 'To', 'Days', 'Note'];
+  const header = ['Country', 'Code', 'Year', 'From', 'To', 'Days', 'Type', 'Comment', 'Note'];
   const lines = [header.map((cell) => csvCell(cell, separator)).join(separator)];
   for (const row of rows) {
     lines.push([
@@ -104,6 +108,8 @@ export function historyToCsv(rows, options = {}) {
       row.undated ? '' : row.start,
       row.undated ? '' : (row.end || row.start),
       row.undated ? '' : String(visitDurationDays(row) ?? ''),
+      rowTypeLabel(row),
+      row.comment || '',
       row.note || ''
     ].map((cell) => csvCell(cell, separator)).join(separator));
   }
@@ -123,8 +129,16 @@ export function historyPlainText({ period, countries, undatedCount, rows }) {
       : 'No undated visits.',
     '',
     alignedTable(
-      ['Country', 'Year', 'From', 'To', 'Days'],
-      (rows || []).map((row) => [row.name, row.yearLabel || row.year || '—', row.fromLabel, row.toLabel, row.daysLabel])
+      ['Country', 'Year', 'From', 'To', 'Days', 'Type', 'Comment'],
+      (rows || []).map((row) => [
+        row.name,
+        row.yearLabel || row.year || '—',
+        row.fromLabel,
+        row.toLabel,
+        row.daysLabel,
+        rowTypeLabel(row),
+        plainComment(row.comment)
+      ])
     )
   ];
   return `${lines.join('\n')}\n`;
@@ -206,6 +220,20 @@ function shiftYears(iso, delta) {
   const lastDay = new Date(Date.UTC(year, parsed.month, 0)).getUTCDate();
   const day = Math.min(parsed.day, lastDay);
   return `${String(year).padStart(4, '0')}-${String(parsed.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function rowTypeLabel(row) {
+  if (row && row.typeLabel) return row.typeLabel;
+  return row && row.type === 'transit' ? 'Passing through' : 'Stay';
+}
+
+// Plain text keeps the columns aligned. The CSV and the HTML table keep
+// the full comment.
+export function plainComment(comment) {
+  const text = typeof comment === 'string' ? comment : '';
+  const points = Array.from(text);
+  if (points.length <= PLAIN_COMMENT_WIDTH) return text;
+  return `${points.slice(0, PLAIN_COMMENT_WIDTH - 1).join('')}…`;
 }
 
 function csvCell(value, separator = ',') {

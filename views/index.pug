@@ -40,12 +40,17 @@ block content
                   th Name
                   th Year
                   th Dates
+                  th Comment
                   th Link
                 each val in scratchedLists[validTypes[i]]
                   tr
                     td #{val.name}
                     td #{val.year}
-                    td #{val.dates}
+                    td
+                      = val.dates
+                      if val.transit
+                        span.transit-mark Passing through
+                    td= val.comment
                     td
                       if val.url
                         a(href!=val.url target='_blank') !{val.url}
@@ -72,12 +77,17 @@ block content
                       th Name
                       th Year
                       th Dates
+                      th Comment
                       th Link
                     each val in scratchedLists[validTypes[i+1]]
                       tr
                         td #{val.name}
                         td #{val.year}
-                        td #{val.dates}
+                        td
+                          = val.dates
+                          if val.transit
+                            span.transit-mark Passing through
+                        td= val.comment
                         td
                           if val.url
                             a(href!=val.url target='_blank') !{val.url}

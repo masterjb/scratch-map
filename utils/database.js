@@ -11,7 +11,7 @@ export const getDatabaseFile = () => dbPath;
 
 const defaultData = {
   version: "1.2",
-  visitsSchema: 1,
+  visitsSchema: 2,
   scratched: { }
 };
 

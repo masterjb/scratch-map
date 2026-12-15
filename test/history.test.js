@@ -5,6 +5,7 @@ import {
   buildHistory,
   historyPlainText,
   historyToCsv,
+  plainComment,
   resolvePeriod,
   todayISO
 } from '../utils/history.js';
@@ -145,12 +146,12 @@ describe('historyPlainText', () => {
     });
 
     const table = text.trimEnd().split('\n').slice(-5);
-    const header = ['Country', 'Year', 'From', 'To', 'Days'];
+    const header = ['Country', 'Year', 'From', 'To', 'Days', 'Type', 'Comment'];
     const body = [
-      ['United Arab Emirates', '2018', 'Undated', '—', '—'],
-      [congo, '2019', '2019-01-05', '2019-01-18', '14'],
-      [ivory, '2020', '2020-02-01', '2020-02-01', '1'],
-      [surrogate, '2021', '2021-06-01', '2021-06-03', '3']
+      ['United Arab Emirates', '2018', 'Undated', '—', '—', 'Stay', ''],
+      [congo, '2019', '2019-01-05', '2019-01-18', '14', 'Stay', ''],
+      [ivory, '2020', '2020-02-01', '2020-02-01', '1', 'Stay', ''],
+      [surrogate, '2021', '2021-06-01', '2021-06-03', '3', 'Stay', '']
     ];
     const widths = header.map((cell, index) => Math.max(
       Array.from(cell).length,
@@ -199,18 +200,18 @@ describe('historyToCsv', () => {
   test('writes headers, ISO dates, and escaped cells', () => {
     const history = buildHistory(book(), names, { from: '2020-01-01', to: '2020-12-31' }, 'oldest');
     const csv = historyToCsv(history.rows);
-    assert.match(csv, /^Country,Code,Year,From,To,Days,Note\r\n/);
-    assert.match(csv, /Spain,ES,2019,2019-12-20,2020-01-09,21,Starts before this period/);
+    assert.match(csv, /^Country,Code,Year,From,To,Days,Type,Comment,Note\r\n/);
+    assert.match(csv, /Spain,ES,2019,2019-12-20,2020-01-09,21,Stay,,Starts before this period/);
     assert.match(csv, /"Netherlands, ""Holland""",NL,2020,2020-07-03,2020-07-03,1,/);
     const withYear = historyToCsv(buildHistory(book(), names, { from: '2018-01-01', to: '2018-12-31' }, 'oldest').rows);
-    assert.match(withYear, /Germany,DE,2018,,,,2018 \(no exact dates\)/);
+    assert.match(withYear, /Germany,DE,2018,,,,Stay,,2018 \(no exact dates\)/);
 
     const excel = historyToCsv([
       { name: '=HYPERLINK("http://evil")', code: 'FR', yearLabel: '2019', start: '2019-01-01', end: '2019-01-02', note: '+cmd' }
     ], { separator: ';', bom: true });
     assert.equal(excel.charCodeAt(0), 0xFEFF);
     assert.match(excel, /"'=HYPERLINK\(""http:\/\/evil""\)"/);
-    assert.match(excel, /FR;2019;2019-01-01;2019-01-02;2;'\+cmd/);
+    assert.match(excel, /FR;2019;2019-01-01;2019-01-02;2;Stay;;'\+cmd/);
   });
 });
 
@@ -259,7 +260,7 @@ test('history page and csv export', async () => {
     assert.match(csv.headers.get('content-type'), /text\/csv/);
     assert.match(csv.headers.get('content-disposition'), /travel-history_2019-01-01_to_2019-12-31\.csv/);
     const body = await csv.text();
-    assert.match(body, /^Country,Code,Year,From,To,Days,Note/);
+    assert.match(body, /^Country,Code,Year,From,To,Days,Type,Comment,Note/);
     assert.match(body, /France,FR,2019,2019-06-01,2019-06-21,21,/);
     assert.match(body, /2019 \(no exact dates\)/);
 
@@ -275,7 +276,7 @@ test('history page and csv export', async () => {
     const bytes = new Uint8Array(await excel.arrayBuffer());
     assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF]);
     const excelBody = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
-    assert.match(excelBody, /Country;Code;Year;From;To;Days;Note/);
+    assert.match(excelBody, /Country;Code;Year;From;To;Days;Type;Comment;Note/);
     assert.match(html, /CSV for Excel/);
     const badSep = await fetch(`${app.base}/history.csv?sep=|`);
     assert.equal(badSep.status, 422);
@@ -286,6 +287,78 @@ test('history page and csv export', async () => {
 
     const home = await fetch(`${app.base}/`);
     assert.match(await home.text(), /href="\/history"/);
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('plain text shortens a long comment and csv keeps the full text', () => {
+  const comment = `${'x'.repeat(50)} tail`;
+  assert.equal(plainComment(comment), `${'x'.repeat(39)}…`);
+  assert.equal(plainComment('short'), 'short');
+  assert.equal(plainComment('🚗'.repeat(40)).length, '🚗'.repeat(40).length);
+  assert.equal(Array.from(plainComment('🚗'.repeat(41))).length, 40);
+
+  const text = historyPlainText({
+    period: { from: '2019-01-01', to: '2019-12-31' },
+    countries: [{ name: 'Luxembourg' }],
+    undatedCount: 0,
+    rows: [{
+      name: 'Luxembourg',
+      yearLabel: '2019',
+      fromLabel: '2019-06-01',
+      toLabel: '2019-06-01',
+      daysLabel: '1',
+      type: 'transit',
+      typeLabel: 'Passing through',
+      comment
+    }]
+  });
+  assert.match(text, /Passing through/);
+  assert.match(text, /x{39}…/);
+  assert.doesNotMatch(text, /tail/);
+
+  const csv = historyToCsv([{
+    name: 'Luxembourg',
+    code: 'LU',
+    yearLabel: '2019',
+    start: '2019-06-01',
+    end: '2019-06-01',
+    undated: false,
+    typeLabel: 'Passing through',
+    comment: '=1+1, "hi"',
+    note: ''
+  }]);
+  assert.match(csv, /Passing through,"'=1\+1, ""hi"""/);
+});
+
+test('history lists a drive-through with its type and comment', async () => {
+  const app = await startApp();
+  try {
+    await fetch(`${app.base}/api/visits/world/LU`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        start: '2019-06-01',
+        end: '2019-06-01',
+        type: 'transit',
+        comment: 'Drove through, did not stop'
+      })
+    });
+    const page = await fetch(`${app.base}/history?from=2019-01-01&to=2019-12-31`);
+    const html = await page.text();
+    assert.match(html, /history-type-transit/);
+    assert.match(html, /Passing through/);
+    assert.match(html, /Drove through, did not stop/);
+    assert.match(html, />Type</);
+    assert.match(html, />Comment</);
+
+    const csv = await (await fetch(`${app.base}/history.csv?from=2019-01-01&to=2019-12-31`)).text();
+    assert.match(csv, /Luxembourg,LU,2019,2019-06-01,2019-06-01,1,Passing through,"Drove through, did not stop"/);
+
+    const plain = html.slice(html.indexOf('history-plain'));
+    assert.match(plain, /Passing through/);
+    assert.match(plain, /Drove through, did not stop/);
   } finally {
     await app.cleanup();
   }

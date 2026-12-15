@@ -2,17 +2,19 @@ import fs from 'fs';
 
 import { writeBackup } from './backup.js';
 import { convertDevelopEntry, fromUpstreamDevelopVisit } from './visits-compat.js';
-import { createVisit } from './visits.js';
+import { createVisit, repairStoredComment, VISIT_TYPE_STAY, VISIT_TYPE_TRANSIT } from './visits.js';
 
 /**
  * Visits are stored additively and the database version stays "1.2".
  * Upstream's unreleased develop branch plans to use version "1.3" for a
  * different visits shape, so this fork must not claim that number.
  * visitsSchema: 1 means every scratched entry has been given a visits array.
- * An unmodified 1.2 app ignores both the flag and the arrays and keeps
- * reading entry.year / entry.url.
+ * visitsSchema: 2 means every fork visit also has type (stay or transit)
+ * and a string comment. A missing type becomes stay. A missing comment
+ * becomes "". An unmodified 1.2 app ignores the flag and the arrays and
+ * keeps reading entry.year / entry.url.
  */
-export const VISITS_SCHEMA = 1;
+export const VISITS_SCHEMA = 2;
 
 export function migrateVisitsIfNeeded(db, dbFile) {
   const data = db && db.data;
@@ -22,14 +24,16 @@ export function migrateVisitsIfNeeded(db, dbFile) {
 
   const pending = collectEntriesMissingVisits(data);
   const develop = collectDevelopEntries(data).filter((entry) => entry.visits.some(isConvertibleDevelopVisit));
+  const needsFields = collectVisitsNeedingFields(data);
   const upstreamVersion = data.version === '1.3';
+  const schemaCurrent = data.visitsSchema === VISITS_SCHEMA;
 
-  if (data.visitsSchema === VISITS_SCHEMA && pending.length === 0 && develop.length === 0 && !upstreamVersion) {
-    return { migrated: false, backup: null, added: 0, converted: 0 };
+  if (schemaCurrent && pending.length === 0 && develop.length === 0 && needsFields.length === 0 && !upstreamVersion) {
+    return { migrated: false, backup: null, added: 0, converted: 0, typed: 0 };
   }
 
   let backup = null;
-  if ((pending.length > 0 || develop.length > 0) && dbFile && fs.existsSync(dbFile)) {
+  if (dbFile && fs.existsSync(dbFile)) {
     backup = writeBackup(dbFile);
   }
 
@@ -53,9 +57,22 @@ export function migrateVisitsIfNeeded(db, dbFile) {
     })];
   }
 
+  let typed = 0;
+  for (const visit of collectVisitsNeedingFields(data)) {
+    applyVisitFields(visit);
+    typed += 1;
+  }
+
   if (upstreamVersion) data.version = '1.2';
   data.visitsSchema = VISITS_SCHEMA;
-  return { migrated: true, backup, added: pending.length, converted };
+  return { migrated: true, backup, added: pending.length, converted, typed };
+}
+
+function applyVisitFields(visit) {
+  if (visit.type !== VISIT_TYPE_STAY && visit.type !== VISIT_TYPE_TRANSIT) {
+    visit.type = VISIT_TYPE_STAY;
+  }
+  visit.comment = repairStoredComment(visit.comment);
 }
 
 function collectEntriesMissingVisits(data) {
@@ -72,6 +89,36 @@ function collectEntriesMissingVisits(data) {
     }
   }
   return pending;
+}
+
+function collectVisitsNeedingFields(data) {
+  const scratched = data.scratched;
+  if (!scratched || typeof scratched !== 'object') return [];
+  const found = [];
+  for (const list of Object.values(scratched)) {
+    if (!Array.isArray(list)) continue;
+    for (const entry of list) {
+      if (!entry || !Array.isArray(entry.visits)) continue;
+      for (const visit of entry.visits) {
+        if (visitNeedsFields(visit)) found.push(visit);
+      }
+    }
+  }
+  return found;
+}
+
+function visitNeedsFields(visit) {
+  if (!isForkVisit(visit)) return false;
+  if (visit.type !== VISIT_TYPE_STAY && visit.type !== VISIT_TYPE_TRANSIT) return true;
+  if (typeof visit.comment !== 'string') return true;
+  return visit.comment !== repairStoredComment(visit.comment);
+}
+
+// A develop visit is still { date, url }. Leave it alone until it converts.
+function isForkVisit(visit) {
+  if (!visit || typeof visit !== 'object') return false;
+  if (typeof visit.date === 'string' && visit.start === undefined && visit.year === undefined) return false;
+  return visit.year !== undefined || visit.start !== undefined;
 }
 
 function isConvertibleDevelopVisit(visit) {

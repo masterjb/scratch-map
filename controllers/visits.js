@@ -127,6 +127,8 @@ export const putVisit = (req, res) => {
   visit.start = parsed.value.start;
   visit.end = parsed.value.end;
   visit.url = sanitizeInput(parsed.value.url);
+  visit.type = parsed.value.type;
+  visit.comment = parsed.value.comment;
   refreshMirror(entry);
   sortStoredVisits(entry);
   getConnection().write();

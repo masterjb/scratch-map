@@ -99,7 +99,7 @@ test('adds, lists, edits, and deletes several visits in one year', async () => {
 
     const stored = await readDb(app.dir);
     assert.equal(stored.version, '1.2');
-    assert.equal(stored.visitsSchema, 1);
+    assert.equal(stored.visitsSchema, 2);
     assert.equal(stored.scratched.world.length, 2);
     assert.equal(stored.scratched['united-states-of-america'][0].code, 'CA');
   } finally {
@@ -201,6 +201,89 @@ test('home and share list every visit, not only the earliest', async () => {
     assert.match(share, /Visits \(2\)/);
     assert.match(share, /2019-06-01/);
     assert.match(share, /2020 \(no exact dates\)/);
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('accepts stay and transit comments and rejects the rest', async () => {
+  const app = await startApp();
+  try {
+    const created = await postVisit(app.base, 'world', 'LU', {
+      start: '2019-07-01',
+      end: '2019-07-01',
+      type: 'transit',
+      comment: '  Drove through  '
+    });
+    assert.equal(created.status, 200);
+    assert.equal(created.body.entry.visits[0].type, 'transit');
+    assert.equal(created.body.entry.visits[0].comment, 'Drove through');
+
+    const listed = await (await fetch(`${app.base}/api/visits/world/LU`)).json();
+    assert.equal(listed.visits[0].type, 'transit');
+    assert.equal(listed.visits[0].comment, 'Drove through');
+
+    const id = listed.visits[0].id;
+    const edited = await fetch(`${app.base}/api/visits/world/LU/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start: '2019-07-02', type: 'stay', comment: 'Stopped after all' })
+    });
+    const editedBody = await edited.json();
+    assert.equal(edited.status, 200);
+    assert.equal(editedBody.entry.visits[0].type, 'stay');
+    assert.equal(editedBody.entry.visits[0].comment, 'Stopped after all');
+    assert.equal(editedBody.entry.visits[0].start, '2019-07-02');
+
+    const unknown = await postVisit(app.base, 'world', 'FR', { year: '2019', type: 'holiday' });
+    assert.equal(unknown.status, 422);
+    assert.equal(unknown.body.message, 'Invalid visit type');
+
+    const tooLong = await postVisit(app.base, 'world', 'FR', { year: '2019', comment: 'x'.repeat(201) });
+    assert.equal(tooLong.status, 422);
+    assert.equal(tooLong.body.message, 'Comment is too long');
+
+    const stored = await readDb(app.dir);
+    assert.equal(stored.scratched.world.length, 1);
+    assert.equal(stored.scratched.world[0].code, 'LU');
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('comments are stored as text and escaped on every page', async () => {
+  const app = await startApp();
+  try {
+    const comment = '</script><img src=x onerror=alert(1)>';
+    const created = await postVisit(app.base, 'world', 'FR', {
+      start: '2019-06-01',
+      end: '2019-06-02',
+      type: 'stay',
+      comment
+    });
+    assert.equal(created.status, 200);
+    assert.equal(created.body.entry.visits[0].comment, comment);
+
+    const home = await (await fetch(`${app.base}/`)).text();
+    assert.match(home, /&lt;\/script&gt;&lt;img src=x onerror=alert\(1\)&gt;/);
+    assert.doesNotMatch(home, /<img src=x onerror/);
+
+    const share = await (await fetch(`${app.base}/view/world`)).text();
+    assert.match(share, /&lt;\/script&gt;&lt;img src=x onerror=alert\(1\)&gt;/);
+    assert.match(share, /\\u003c\/script\\u003e\\u003cimg/);
+    assert.doesNotMatch(share, /<img src=x onerror/);
+
+    const map = await (await fetch(`${app.base}/map/world`)).text();
+    assert.match(map, /\\u003c\/script\\u003e\\u003cimg/);
+    assert.doesNotMatch(map, /<img src=x onerror/);
+
+    const timeline = await (await fetch(`${app.base}/timeline`)).text();
+    assert.match(timeline, /&lt;\/script&gt;&lt;img src=x onerror=alert\(1\)&gt;/);
+    assert.doesNotMatch(timeline, /<img src=x onerror/);
+
+    const history = await (await fetch(`${app.base}/history?from=2019-01-01&to=2019-12-31`)).text();
+    assert.match(history, /&lt;\/script&gt;&lt;img src=x onerror=alert\(1\)&gt;/);
+    assert.doesNotMatch(history, /<img src=x onerror/);
   } finally {
     await app.cleanup();
   }

@@ -1,5 +1,5 @@
 .history-page {
-  width: min(960px, calc(100% - 32px));
+  width: min(1120px, calc(100% - 32px));
   margin: 0 auto 48px;
   color: #1f1e1b;
 }
@@ -137,6 +137,21 @@
   font-weight: 700;
 }
 
+.history-type-transit {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px dashed #8a8478;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.history-comment {
+  max-width: 28ch;
+  overflow-wrap: anywhere;
+}
+
 .country {
   display: inline-flex;
   align-items: center;
@@ -189,7 +204,7 @@
 }
 
 @media (max-width: 700px) {
-  .history-page { width: min(100% - 24px, 960px); }
+  .history-page { width: min(100% - 24px, 1120px); }
   .history-intro, .history-window { text-align: left; }
   .history-range { justify-content: stretch; }
   .history-range label { flex: 1 1 140px; }

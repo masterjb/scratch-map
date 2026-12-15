@@ -46,6 +46,38 @@
   color: #444;
 }
 
+.visit-type {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.visit-type-transit {
+  padding: 1px 6px;
+  border: 1px dashed #8a8478;
+  border-radius: 999px;
+}
+
+.visit-comment {
+  color: #333;
+  font-size: 13px;
+}
+
+.visit-comment-count {
+  margin: 0 0 8px;
+  color: #555;
+  font-size: 12px;
+  text-align: right;
+}
+
+.visits-popup select.swal2-select {
+  width: 100%;
+  height: auto;
+  min-height: 2.625em;
+  margin: 0.5em auto;
+}
+
 .visit-row-actions {
   display: flex;
   gap: 6px;

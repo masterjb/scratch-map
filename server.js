@@ -5,6 +5,7 @@ import http from 'http';
 import path from 'path';
 import { createConnection } from './utils/database.js';
 import { flagSrc } from './utils/flags.js';
+import { jsonForScript } from './utils/visits.js';
 
 // import express router
 import indexRouter from './routes/index.js';
@@ -15,6 +16,7 @@ const app = express();
 app.set('views', path.join(global.__rootDir, 'views'));
 app.set('view engine', 'pug');
 app.locals.flagSrc = flagSrc;
+app.locals.jsonForScript = jsonForScript;
 
 // configure express middleware
 app.use(express.json());
