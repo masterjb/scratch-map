@@ -40,6 +40,15 @@ test('a fresh backup suppresses another one for a day', async () => {
   assert.notEqual(second, first);
 });
 
+test('the popup confirms removal and does not save a scratch twice', () => {
+  const source = readFileSync(new URL('../public/js/visits-popup.js', import.meta.url), 'utf8');
+  assert.match(source, /removalWarning\(count\)/);
+  assert.match(source, /initialScratchPlan\(saResponse.value\)/);
+  assert.doesNotMatch(source, /Scratched, but the date could not be saved/);
+  assert.doesNotMatch(source, /function sortVisits/);
+  assert.doesNotMatch(source, /function validateVisitFields/);
+});
+
 test('removal warning names how many visits will be deleted', () => {
   const code = readFileSync(new URL('../public/js/visit-actions.js', import.meta.url), 'utf8');
   const context = { globalThis: {} };
