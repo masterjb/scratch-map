@@ -21,6 +21,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - Days away, the longest trip, and the countries-by-days totals leave it out
   - History, its plain-text copy, and the CSV add Type and Comment columns
   - Existing visits become stays with no comment (`visitsSchema: 2`, same `db.json` backup)
+  - The country popup uses one size for the year, dates, type, comment, and link fields
   - See [VISITS](./VISITS.md)
 - Multiple visits per scratched country
   - Each visit stores a year, an optional `YYYY-MM-DD` start/end, and its own photo link

@@ -36,23 +36,13 @@ function findScratched(code) {
 }
 
 async function openInitialScratch(object) {
-  const slug = escapeHtml(object.name.toLowerCase());
   const saResponse = await Swal.fire({
     title: `Scratch ${object.name}?`,
     icon: 'question',
     target: getPopupTarget(),
-    width: 520,
+    width: 'min(520px, calc(100vw - 24px))',
     customClass: { popup: 'visits-popup' },
-    html:
-      `<label for="visit-year" class="swal2-input-label">Year you visited</label>` +
-      `<input id="visit-year" class="swal2-input" placeholder="${new Date().getFullYear()}" type="text" maxlength="4" style="width: -webkit-fill-available;">` +
-      `<label for="visit-start" class="swal2-input-label">Start date (optional)</label>` +
-      `<input id="visit-start" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
-      `<label for="visit-end" class="swal2-input-label">End date (optional)</label>` +
-      `<input id="visit-end" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
-      visitFormFieldsHtml() +
-      `<label for="visit-url" class="swal2-input-label">Link to Photo Album</label>` +
-      `<input id="visit-url" class="swal2-input" placeholder="https://cloud.mydomain.com/${slug}-trip-photos" type="url" style="width: -webkit-fill-available;">`,
+    html: visitFormFieldsHtml(`https://cloud.mydomain.com/${object.name.toLowerCase()}-trip-photos`),
     didOpen: () => {
       const yearInput = document.getElementById('visit-year');
       const startInput = document.getElementById('visit-start');
@@ -66,8 +56,8 @@ async function openInitialScratch(object) {
     showDenyButton: true,
     confirmButtonText: 'Yes',
     denyButtonText: 'No',
-    confirmButtonColor: '#4d9e1b',
-    denyButtonColor: '#f54b38'
+    confirmButtonColor: '#2f6b10',
+    denyButtonColor: '#9b2c1a'
   });
 
   if (!saResponse.isConfirmed) return;
@@ -88,13 +78,13 @@ async function openVisitManager(object) {
   const result = await Swal.fire({
     title: object.name,
     target: getPopupTarget(),
-    width: 560,
+    width: 'min(520px, calc(100vw - 24px))',
     customClass: { popup: 'visits-popup', htmlContainer: 'visits-popup-html' },
     html: visitManagerHtml(),
     focusConfirm: false,
     showConfirmButton: true,
     confirmButtonText: 'Done',
-    confirmButtonColor: '#4d9e1b',
+    confirmButtonColor: '#2f6b10',
     didOpen: () => {
       paintVisitList();
       const root = Swal.getHtmlContainer();
@@ -138,7 +128,7 @@ async function openVisitManager(object) {
       showCancelButton: true,
       confirmButtonText: 'Remove',
       cancelButtonText: 'Cancel',
-      confirmButtonColor: '#f54b38',
+      confirmButtonColor: '#9b2c1a',
       focusCancel: true
     });
     if (confirmed.isConfirmed) {
@@ -235,21 +225,13 @@ function visitManagerHtml() {
     `<button type="button" id="visit-add" class="visit-add">Add visit</button>` +
     `<div id="visit-editor" hidden>` +
       `<input type="hidden" id="visit-id" value="">` +
-      `<label for="visit-year" class="swal2-input-label">Year you visited</label>` +
-      `<input id="visit-year" class="swal2-input" type="text" maxlength="4" style="width: -webkit-fill-available;">` +
-      `<label for="visit-start" class="swal2-input-label">Start date (optional)</label>` +
-      `<input id="visit-start" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
-      `<label for="visit-end" class="swal2-input-label">End date (optional)</label>` +
-      `<input id="visit-end" class="swal2-input" type="date" style="width: -webkit-fill-available;">` +
       visitFormFieldsHtml() +
-      `<label for="visit-url" class="swal2-input-label">Link to Photo Album</label>` +
-      `<input id="visit-url" class="swal2-input" type="url" style="width: -webkit-fill-available;">` +
       `<div class="visit-editor-actions">` +
         `<button type="button" id="visit-save">Save visit</button>` +
         `<button type="button" id="visit-cancel">Cancel</button>` +
       `</div>` +
     `</div>` +
-    `<p id="visit-message" class="visit-message"></p>`
+    `<p id="visit-message" class="visit-message" role="alert"></p>`
   );
 }
 

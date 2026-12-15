@@ -45,16 +45,53 @@ function formatRange(visit) {
   return `${visit.start} – ${visit.end}`;
 }
 
-function visitFormFieldsHtml() {
+function visitField(id, label, control) {
   return (
-    `<label for="visit-type" class="swal2-input-label">Type</label>` +
-    `<select id="visit-type" class="swal2-select">` +
-      `<option value="stay" selected>Stay</option>` +
-      `<option value="transit">Passing through</option>` +
-    `</select>` +
-    `<label for="visit-comment" class="swal2-input-label">Comment (optional)</label>` +
-    `<input id="visit-comment" class="swal2-input" type="text" maxlength="${VISIT_COMMENT_LIMIT}" style="width: -webkit-fill-available;">` +
-    `<p id="visit-comment-count" class="visit-comment-count">${commentCountLabel('')}</p>`
+    `<div class="visit-field">` +
+      `<label class="visit-field-label" for="${id}">${label}</label>` +
+      control +
+    `</div>`
+  );
+}
+
+function visitFormFieldsHtml(urlPlaceholder) {
+  const placeholder = escapeHtml(urlPlaceholder || '');
+  return (
+    `<div class="visit-fields">` +
+      visitField(
+        'visit-year',
+        'Year you visited',
+        `<input id="visit-year" class="visit-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off">`
+      ) +
+      visitField(
+        'visit-start',
+        'Start date (optional)',
+        `<input id="visit-start" class="visit-control" type="date">`
+      ) +
+      visitField(
+        'visit-end',
+        'End date (optional)',
+        `<input id="visit-end" class="visit-control" type="date">`
+      ) +
+      visitField(
+        'visit-type',
+        'Type',
+        `<select id="visit-type" class="visit-control">` +
+          `<option value="stay" selected>Stay</option>` +
+          `<option value="transit">Passing through</option>` +
+        `</select>`
+      ) +
+      `<div class="visit-field">` +
+        `<label class="visit-field-label" for="visit-comment">Comment (optional)</label>` +
+        `<input id="visit-comment" class="visit-control" type="text" maxlength="${VISIT_COMMENT_LIMIT}" autocomplete="off" aria-describedby="visit-comment-count">` +
+        `<p id="visit-comment-count" class="visit-comment-count">${commentCountLabel('')}</p>` +
+      `</div>` +
+      visitField(
+        'visit-url',
+        'Link to Photo Album',
+        `<input id="visit-url" class="visit-control" type="url" inputmode="url" autocomplete="url" placeholder="${placeholder}">`
+      ) +
+    `</div>`
   );
 }
 

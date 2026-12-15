@@ -25,6 +25,16 @@ test('the visit form defaults to Stay and counts comment characters', () => {
   assert.match(html, /<option value="transit">Passing through<\/option>/);
   assert.match(html, /maxlength="200"/);
   assert.match(html, /id="visit-comment-count"/);
+  assert.match(html, /for="visit-type"/);
+  assert.match(html, /for="visit-comment"/);
+  assert.match(html, /for="visit-start"/);
+  assert.match(html, /for="visit-url"/);
+  assert.match(html, /id="visit-type" class="visit-control"/);
+  assert.match(html, /id="visit-comment" class="visit-control"/);
+  assert.match(html, /aria-describedby="visit-comment-count"/);
+  assert.match(html, /class="visit-fields"/);
+  assert.doesNotMatch(html, /swal2-select/);
+  assert.doesNotMatch(html, /-webkit-fill-available/);
   assert.equal(actions.commentCountLabel(''), '0/200');
   assert.equal(actions.commentCountLabel('hello'), '5/200');
   assert.equal(actions.visitTypeLabel('transit'), 'Passing through');
@@ -43,6 +53,22 @@ test('the visit form defaults to Stay and counts comment characters', () => {
   assert.equal(plan.body.type, 'transit');
   assert.equal(plan.body.comment, 'Drove through');
   assert.equal(actions.initialScratchPlan({}).body.type, 'stay');
+});
+
+test('visit controls share one box in the popup stylesheet', () => {
+  const css = readFileSync(new URL('../public/css/visits.css', import.meta.url), 'utf8');
+  const control = css.slice(css.indexOf('.visits-popup .visit-control {'), css.indexOf('.visits-popup select.visit-control'));
+  assert.match(control, /box-sizing: border-box/);
+  assert.match(control, /width: 100%/);
+  assert.match(control, /height: 44px/);
+  assert.match(control, /min-height: 44px/);
+  assert.match(control, /padding: 0 12px/);
+  assert.match(control, /border-radius: 4px/);
+  assert.match(control, /font-size: 16px/);
+  assert.match(control, /appearance: none/);
+  assert.match(css, /\.visits-popup \.visit-fields \{[^}]*display: grid/);
+  assert.match(css, /\.visits-popup \.visit-control:focus \{[^}]*outline: 2px solid/);
+  assert.match(css, /select\.visit-control \{[^}]*padding-right: 40px/);
 });
 
 test('visit rows escape a comment and mark a drive-through', () => {
