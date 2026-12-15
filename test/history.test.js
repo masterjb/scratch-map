@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import {
+  buildHistory,
+  historyToCsv,
+  resolvePeriod
+} from '../utils/history.js';
+import { startApp } from './helpers.js';
+
+const names = { FR: 'France', ES: 'Spain', DE: 'Germany', IT: 'Italy', NL: 'Netherlands, "Holland"' };
+
+function book() {
+  return [
+    {
+      code: 'ES',
+      visits: [
+        { id: 'es-aug', year: '2016', start: '2016-08-01', end: '2016-08-14', url: '' },
+        { id: 'es-ny', year: '2019', start: '2019-12-20', end: '2020-01-09', url: '' }
+      ]
+    },
+    {
+      code: 'FR',
+      visits: [
+        { id: 'fr-jan', year: '2019', start: '2019-01-05', end: '2019-01-08', url: '' },
+        { id: 'fr-jun', year: '2019', start: '2019-06-01', end: '2019-06-21', url: '' },
+        { id: 'fr-plain', year: '2019', start: '', end: '', url: '' }
+      ]
+    },
+    {
+      code: 'DE',
+      visits: [
+        { id: 'de-2018', year: '2018', start: '', end: '', url: '' }
+      ]
+    },
+    {
+      code: 'NL',
+      visits: [
+        { id: 'nl', year: '2020', start: '2020-07-03', end: '2020-07-03', url: '' }
+      ]
+    }
+  ];
+}
+
+describe('resolvePeriod', () => {
+  const today = '2026-12-15';
+
+  test('presets count back from today and clamp a leap day', () => {
+    const five = resolvePeriod({ years: '5' }, today);
+    assert.equal(five.ok, true);
+    assert.equal(five.from, '2021-12-15');
+    assert.equal(five.to, today);
+    assert.equal(five.preset, 5);
+
+    const leap = resolvePeriod({}, '2024-02-29');
+    assert.equal(leap.from, '2019-02-28');
+    assert.equal(resolvePeriod({ years: '10' }, today).from, '2016-12-15');
+  });
+
+  test('a from date replaces the preset and to defaults to today', () => {
+    const period = resolvePeriod({ years: '3', from: '1998-01-01' }, today);
+    assert.equal(period.ok, true);
+    assert.equal(period.from, '1998-01-01');
+    assert.equal(period.to, today);
+    assert.equal(period.custom, true);
+  });
+
+  test('rejects a bad date, a reversed range, and an unknown preset', () => {
+    assert.equal(resolvePeriod({ from: '2019-02-31' }, today).message, 'Invalid from date');
+    assert.equal(resolvePeriod({ from: '2020-06-01', to: '2020-01-01' }, today).message, 'From date must be on or before the to date');
+    assert.equal(resolvePeriod({ years: '28' }, today).message, 'Invalid year preset');
+    assert.equal(resolvePeriod({ to: 'yesterday' }, today).message, 'Invalid to date');
+  });
+});
+
+describe('buildHistory', () => {
+  test('includes partial overlaps with the real dates and flags undated years', () => {
+    const period = { from: '2020-01-01', to: '2020-12-31' };
+    const history = buildHistory(book(), names, period, 'oldest');
+    const spain = history.rows.find((row) => row.id === 'es-ny');
+
+    assert.ok(spain);
+    assert.equal(spain.fromLabel, '2019-12-20');
+    assert.equal(spain.toLabel, '2020-01-09');
+    assert.equal(spain.daysLabel, '21');
+    assert.match(spain.outside, /Starts before/);
+    assert.equal(history.rows.find((row) => row.id === 'fr-jun'), undefined);
+    assert.equal(history.rows.find((row) => row.id === 'nl').daysLabel, '1');
+
+    const year = buildHistory(book(), names, { from: '2019-06-01', to: '2019-06-30' }, 'oldest');
+    assert.deepEqual(year.rows.map((row) => row.id), ['fr-jun', 'fr-plain']);
+    assert.equal(year.undatedCount, 1);
+    assert.equal(year.rows[1].fromLabel, 'Undated');
+    assert.equal(year.countries.map((country) => country.name).join(', '), 'France');
+  });
+
+  test('uses the boundary day and orders countries by the first visit', () => {
+    const inside = buildHistory(book(), names, { from: '2016-08-14', to: '2016-08-14' }, 'newest');
+    assert.deepEqual(inside.rows.map((row) => row.id), ['es-aug']);
+
+    const before = buildHistory(book(), names, { from: '2016-08-15', to: '2016-08-20' }, 'oldest');
+    assert.equal(before.rows.length, 0);
+
+    const span = buildHistory(book(), names, { from: '2018-01-01', to: '2019-12-31' }, 'newest');
+    assert.deepEqual(span.countries.map((country) => country.code), ['DE', 'FR', 'ES']);
+    assert.ok(span.rows[0].start >= span.rows.at(-1).start || span.rows[0].undated || span.rows.at(-1).undated);
+  });
+});
+
+describe('historyToCsv', () => {
+  test('writes headers, ISO dates, and escaped cells', () => {
+    const history = buildHistory(book(), names, { from: '2020-01-01', to: '2020-12-31' }, 'oldest');
+    const csv = historyToCsv(history.rows);
+    assert.match(csv, /^Country,Code,From,To,Days,Note\r\n/);
+    assert.match(csv, /Spain,ES,2019-12-20,2020-01-09,21,Starts before this period/);
+    assert.match(csv, /"Netherlands, ""Holland""",NL,2020-07-03,2020-07-03,1,/);
+  });
+});
+
+test('history page and csv export', async () => {
+  const app = await startApp();
+  try {
+    await fetch(`${app.base}/api/visits/world/FR`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start: '2019-06-01', end: '2019-06-21', url: '' })
+    });
+    await fetch(`${app.base}/api/visits/world/FR`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year: '2019', url: '' })
+    });
+    await fetch(`${app.base}/api/visits/world/ES`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start: '2019-12-20', end: '2020-01-09', url: '' })
+    });
+    await fetch(`${app.base}/api/visits/united-states-of-america/CA`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ year: '2019', url: '' })
+    });
+
+    const page = await fetch(`${app.base}/history?from=2019-01-01&to=2019-12-31`);
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /Travel history/);
+    assert.match(html, /1 undated visit/);
+    assert.match(html, /2019-12-20/);
+    assert.match(html, /Ends after this period/);
+    assert.match(html, /Countries, in order of first visit/);
+    assert.doesNotMatch(html, /California/);
+    assert.match(html, /history-copy\.js/);
+    assert.match(html, /href="\/history\.csv\?from=2019-01-01&amp;to=2019-12-31"/);
+
+    const bad = await fetch(`${app.base}/history?from=2019-02-31`);
+    assert.equal(bad.status, 200);
+    assert.match(await bad.text(), /Invalid from date/);
+
+    const csv = await fetch(`${app.base}/history.csv?from=2019-01-01&to=2019-12-31`);
+    assert.equal(csv.status, 200);
+    assert.match(csv.headers.get('content-type'), /text\/csv/);
+    assert.match(csv.headers.get('content-disposition'), /travel-history_2019-01-01_to_2019-12-31\.csv/);
+    const body = await csv.text();
+    assert.match(body, /^Country,Code,From,To,Days,Note/);
+    assert.match(body, /France,FR,2019-06-01,2019-06-21,21,/);
+    assert.match(body, /Undated\. Complete the dates/);
+
+    const rejected = await fetch(`${app.base}/history.csv?years=28`);
+    assert.equal(rejected.status, 422);
+    assert.match(await rejected.text(), /Invalid year preset/);
+
+    const home = await fetch(`${app.base}/`);
+    assert.match(await home.text(), /href="\/history"/);
+  } finally {
+    await app.cleanup();
+  }
+});

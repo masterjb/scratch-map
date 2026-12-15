@@ -1,0 +1,193 @@
+import { validTypes, getConnection } from '../utils/database.js';
+import { buildTimeline, rankCountries, timelineStats } from '../utils/timeline.js';
+import {
+  createVisit,
+  refreshMirror,
+  sanitizeInput,
+  validateVisitInput
+} from '../utils/visits.js';
+
+const visitIdPattern = /^[A-Za-z0-9-]{1,80}$/;
+
+function timelineHref(order, ranks) {
+  const params = new URLSearchParams();
+  if (order === 'oldest') params.set('order', 'oldest');
+  if (ranks === 'all') params.set('ranks', 'all');
+  const query = params.toString();
+  return query ? `/timeline?${query}` : '/timeline';
+}
+
+export const getTimeline = (req, res) => {
+  const order = req.query.order === 'oldest' ? 'oldest' : 'newest';
+  const ranks = req.query.ranks === 'all' ? 'all' : 'top';
+  const data = getConnection().data;
+  const groups = buildTimeline(data.scratched.world || [], data.world || {}, order);
+  const visits = groups.flatMap((group) => group.visits);
+  const ranking = rankCountries(visits);
+  const rankingShown = ranks === 'all' ? ranking : ranking.slice(0, 10);
+
+  res.render('timeline', {
+    title: 'Timeline',
+    groups,
+    order,
+    ranks,
+    stats: timelineStats(visits),
+    ranking,
+    rankingShown,
+    newestHref: timelineHref('newest', ranks),
+    oldestHref: timelineHref('oldest', ranks),
+    ranksHref: timelineHref(order, ranks === 'all' ? 'top' : 'all')
+  });
+};
+
+export const getVisits = (req, res) => {
+  const located = locateCountry(req, res);
+  if (!located) return;
+
+  const entry = findEntry(located.type, located.code);
+  return res.status(200).json({
+    status: 200,
+    entry: entry || null,
+    visits: entry && Array.isArray(entry.visits) ? entry.visits : []
+  });
+};
+
+export const postVisit = (req, res) => {
+  const located = locateCountry(req, res);
+  if (!located) return;
+
+  const parsed = validateVisitInput(req.body || {});
+  if (!parsed.ok) {
+    return res.status(422).json({ status: 422, message: parsed.message });
+  }
+
+  const visit = createVisit({
+    ...parsed.value,
+    url: sanitizeInput(parsed.value.url)
+  });
+
+  const scratched = getConnection().data.scratched[located.type];
+  let entry = findEntry(located.type, located.code);
+  if (!entry) {
+    entry = {
+      code: located.code,
+      year: '',
+      url: '',
+      visits: []
+    };
+    scratched.push(entry);
+  }
+  if (!Array.isArray(entry.visits)) entry.visits = [];
+  entry.visits.push(visit);
+  refreshMirror(entry);
+  getConnection().write();
+
+  return res.status(200).json({
+    status: 200,
+    message: `${located.code} visit added`,
+    entry,
+    scratched
+  });
+};
+
+export const putVisit = (req, res) => {
+  const located = locateCountry(req, res);
+  if (!located) return;
+  if (!isVisitId(req.params.visitId)) {
+    return res.status(422).json({ status: 422, message: 'Invalid visit id' });
+  }
+
+  const parsed = validateVisitInput(req.body || {});
+  if (!parsed.ok) {
+    return res.status(422).json({ status: 422, message: parsed.message });
+  }
+
+  const entry = findEntry(located.type, located.code);
+  if (!entry || !Array.isArray(entry.visits)) {
+    return res.status(422).json({ status: 422, message: 'Visit not found' });
+  }
+
+  const visit = entry.visits.find((item) => item.id === req.params.visitId);
+  if (!visit) {
+    return res.status(422).json({ status: 422, message: 'Visit not found' });
+  }
+
+  visit.year = parsed.value.year;
+  visit.start = parsed.value.start;
+  visit.end = parsed.value.end;
+  visit.url = sanitizeInput(parsed.value.url);
+  refreshMirror(entry);
+  getConnection().write();
+
+  return res.status(200).json({
+    status: 200,
+    message: `${located.code} visit updated`,
+    entry,
+    scratched: getConnection().data.scratched[located.type]
+  });
+};
+
+export const deleteVisit = (req, res) => {
+  const located = locateCountry(req, res);
+  if (!located) return;
+  if (!isVisitId(req.params.visitId)) {
+    return res.status(422).json({ status: 422, message: 'Invalid visit id' });
+  }
+
+  const scratched = getConnection().data.scratched[located.type];
+  const entryIndex = scratched.findIndex((item) => item.code && item.code.toUpperCase() === located.code);
+  if (entryIndex === -1 || !Array.isArray(scratched[entryIndex].visits)) {
+    return res.status(422).json({ status: 422, message: 'Visit not found' });
+  }
+
+  const entry = scratched[entryIndex];
+  const visitIndex = entry.visits.findIndex((item) => item.id === req.params.visitId);
+  if (visitIndex === -1) {
+    return res.status(422).json({ status: 422, message: 'Visit not found' });
+  }
+
+  entry.visits.splice(visitIndex, 1);
+
+  let removed = false;
+  if (entry.visits.length === 0) {
+    scratched.splice(entryIndex, 1);
+    removed = true;
+  } else {
+    refreshMirror(entry);
+  }
+
+  getConnection().write();
+
+  return res.status(200).json({
+    status: 200,
+    message: removed ? `${located.code} unscratched` : `${located.code} visit deleted`,
+    removed,
+    entry: removed ? null : entry,
+    scratched
+  });
+};
+
+function locateCountry(req, res) {
+  const type = req.params.mapType;
+  const code = typeof req.params.code === 'string' ? req.params.code.toUpperCase() : '';
+
+  if (typeof type !== 'string' || !validTypes.includes(type)) {
+    res.status(422).json({ status: 422, message: 'Invalid object type' });
+    return null;
+  }
+  if (!code || code.length > 3 || !(code in getConnection().data[type])) {
+    res.status(422).json({ status: 422, message: 'Invalid object code' });
+    return null;
+  }
+
+  return { type, code };
+}
+
+function findEntry(type, code) {
+  const scratched = getConnection().data.scratched[type] || [];
+  return scratched.find((item) => item.code && item.code.toUpperCase() === code) || null;
+}
+
+function isVisitId(id) {
+  return typeof id === 'string' && visitIdPattern.test(id);
+}

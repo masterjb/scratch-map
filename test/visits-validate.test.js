@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import {
+  createVisit,
+  refreshMirror,
+  syncLegacyVisit,
+  validateVisitInput
+} from '../utils/visits.js';
+
+describe('validateVisitInput', () => {
+  test('allows a year-only visit and a blank visit', () => {
+    const yearOnly = validateVisitInput({ year: '2019', start: '', end: '', url: '' });
+    assert.equal(yearOnly.ok, true);
+    assert.deepEqual(yearOnly.value, { year: '2019', start: '', end: '', url: '' });
+
+    const blank = validateVisitInput({});
+    assert.equal(blank.ok, true);
+    assert.equal(blank.value.year, '');
+  });
+
+  test('derives the year from the start date and treats a missing end as one day', () => {
+    const result = validateVisitInput({ year: '', start: '2019-06-01', end: '', url: '' });
+    assert.equal(result.ok, true);
+    assert.equal(result.value.year, '2019');
+    assert.equal(result.value.start, '2019-06-01');
+    assert.equal(result.value.end, '');
+  });
+
+  test('keeps a cross-year range on the start year', () => {
+    const result = validateVisitInput({
+      start: '2019-12-20',
+      end: '2020-01-09',
+      url: ''
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.value.year, '2019');
+    assert.equal(result.value.end, '2020-01-09');
+  });
+
+  test('accepts equal start and end and a leap day', () => {
+    assert.equal(validateVisitInput({ start: '2020-02-29', end: '2020-02-29' }).ok, true);
+    assert.equal(validateVisitInput({ year: '0' }).ok, true);
+  });
+
+  test('rejects an end date without a start, a reversed range, and impossible days', () => {
+    assert.equal(validateVisitInput({ end: '2019-06-02' }).message, 'End date requires a start date');
+    assert.equal(
+      validateVisitInput({ start: '2019-06-10', end: '2019-06-01' }).message,
+      'End date must be on or after the start date'
+    );
+    assert.equal(validateVisitInput({ start: '2019-02-31' }).message, 'Invalid start date');
+    assert.equal(validateVisitInput({ start: '2019-02-29' }).message, 'Invalid start date');
+    assert.equal(validateVisitInput({ start: '06-01-2019' }).message, 'Invalid start date');
+  });
+
+  test('rejects a year that disagrees with the start date', () => {
+    const result = validateVisitInput({ year: '2018', start: '2019-06-01' });
+    assert.equal(result.ok, false);
+    assert.equal(result.message, 'Year must match the start date');
+  });
+
+  test('rejects bad years, bad urls, and non-strings', () => {
+    assert.equal(validateVisitInput({ year: '20a' }).message, 'Invalid year');
+    assert.equal(validateVisitInput({ year: '123456' }).message, 'Invalid year length');
+    assert.equal(validateVisitInput({ year: '02019' }).message, 'Invalid year');
+    assert.equal(validateVisitInput({ url: 'example.com' }).message, 'Invalid url');
+    assert.equal(validateVisitInput({ url: 'x'.repeat(1025) }).message, 'Invalid url length');
+    assert.equal(validateVisitInput({ year: 2019 }).message, 'Invalid data type');
+    assert.equal(validateVisitInput({ start: 20190601 }).message, 'Invalid data type');
+  });
+
+  test('trims surrounding whitespace', () => {
+    const result = validateVisitInput({
+      year: ' 2019 ',
+      url: ' https://example.com/a '
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.value.year, '2019');
+    assert.equal(result.value.url, 'https://example.com/a');
+  });
+});
+
+describe('mirror and legacy sync', () => {
+  test('mirrors the earliest visit and puts undated visits after dated ones in that year', () => {
+    const entry = {
+      year: '',
+      url: '',
+      visits: [
+        createVisit({ id: 'b', year: '2019', start: '2019-06-01', end: '2019-06-21', url: 'june' }),
+        createVisit({ id: 'c', year: '2019', start: '', end: '', url: 'undated' }),
+        createVisit({ id: 'a', year: '2019', start: '2019-01-05', end: '2019-01-08', url: 'jan' })
+      ]
+    };
+
+    refreshMirror(entry);
+    assert.equal(entry.year, '2019');
+    assert.equal(entry.url, 'jan');
+
+    entry.visits.push(createVisit({ id: 'd', year: '2018', start: '', end: '', url: 'older' }));
+    refreshMirror(entry);
+    assert.equal(entry.year, '2018');
+    assert.equal(entry.url, 'older');
+  });
+
+  test('syncs a new scratch and a single undated visit without dropping the id', () => {
+    const created = { code: 'FR', year: '2019', url: 'https://example.com/a' };
+    syncLegacyVisit(created);
+    assert.equal(created.visits.length, 1);
+    assert.equal(created.visits[0].year, '2019');
+    assert.equal(created.visits[0].start, '');
+    const id = created.visits[0].id;
+
+    created.year = '2020';
+    created.url = '';
+    syncLegacyVisit(created);
+    assert.equal(created.visits.length, 1);
+    assert.equal(created.visits[0].id, id);
+    assert.equal(created.visits[0].year, '2020');
+    assert.equal(created.visits[0].url, '');
+  });
+
+  test('does not rewrite dated or multiple visits', () => {
+    const entry = {
+      year: '2021',
+      url: 'new',
+      visits: [
+        createVisit({ id: '1', year: '2019', start: '2019-06-01', end: '2019-06-03', url: 'old' }),
+        createVisit({ id: '2', year: '2019', start: '', end: '', url: '' })
+      ]
+    };
+    syncLegacyVisit(entry);
+    assert.equal(entry.visits[0].start, '2019-06-01');
+    assert.equal(entry.visits[0].url, 'old');
+    assert.equal(entry.visits.length, 2);
+    assert.equal(entry.year, '2021');
+  });
+});

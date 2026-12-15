@@ -1,0 +1,98 @@
+.visits-popup-html {
+  text-align: left;
+}
+
+.visit-scratched {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.visit-hint {
+  margin: 6px 0 10px;
+  color: #555;
+  font-size: 13px;
+}
+
+.visit-list {
+  max-height: 240px;
+  overflow: auto;
+  margin-bottom: 8px;
+}
+
+.visit-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.visit-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.visit-year {
+  font-weight: 700;
+}
+
+.visit-range {
+  color: #444;
+}
+
+.visit-row-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.visit-row-actions button,
+.visit-add,
+.visit-editor-actions button {
+  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.visit-add,
+#visit-save {
+  background: #4d9e1b;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+}
+
+.visit-add {
+  margin: 4px 0 10px;
+}
+
+.visit-editor-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.visit-message {
+  color: #f54b38;
+  min-height: 1em;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.visit-empty {
+  color: #555;
+  margin: 8px 0;
+  text-align: left;
+}
+
+.visits-popup input[type="date"].swal2-input {
+  height: auto;
+}

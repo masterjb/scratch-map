@@ -1,0 +1,208 @@
+import { randomUUID } from 'node:crypto';
+import validator from 'validator';
+
+// Same limits as controllers/index.js so a visit URL is accepted exactly
+// when a legacy scratch URL would be accepted.
+export const MAX_URL_LENGTH = 1024;
+const validatorURLOptions = {
+  require_protocol: true
+};
+
+const yearPattern = /^(0|[1-9]\d*)$/;
+const isoDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function isValidYear(year) {
+  return yearPattern.test(year);
+}
+
+// Returns the UTC date parts when value is a real calendar day, otherwise null.
+export function parseISODate(value) {
+  if (typeof value !== 'string') return null;
+  const match = isoDatePattern.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return null;
+  }
+
+  return { year, month, day, iso: value };
+}
+
+export function yearFromISODate(iso) {
+  return String(Number(iso.slice(0, 4)));
+}
+
+export function createVisit({ id, year = '', start = '', end = '', url = '' } = {}) {
+  return {
+    id: id || randomUUID(),
+    year: year || '',
+    start: start || '',
+    end: end || '',
+    url: url || ''
+  };
+}
+
+// Mirrors the encoding in controllers/index.js so stored links render the
+// same way on the home page (href!=...).
+export function sanitizeInput(string) {
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#x27;',
+    '/': '&#x2F;'
+  };
+  const reg = /[&<>"'/]/ig;
+  return String(string).replace(reg, (match) => (map[match]));
+}
+
+function readString(value) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') return null;
+  return value.trim();
+}
+
+/**
+ * Normalize one visit. Year-only visits are allowed. A start date sets the
+ * year. An end date requires a start date and must be on or after it. A
+ * start date with no end date is a one-day visit.
+ */
+export function validateVisitInput(input) {
+  const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const yearInput = readString(source.year);
+  const startInput = readString(source.start);
+  const endInput = readString(source.end);
+  const urlInput = readString(source.url);
+
+  if (yearInput === null || startInput === null || endInput === null || urlInput === null) {
+    return { ok: false, message: 'Invalid data type' };
+  }
+
+  let year = yearInput;
+  const start = startInput;
+  const end = endInput;
+  const url = urlInput;
+
+  if (year.length > 5) {
+    return { ok: false, message: 'Invalid year length' };
+  }
+  if (year.length > 0 && !isValidYear(year)) {
+    return { ok: false, message: 'Invalid year' };
+  }
+  if (start && !parseISODate(start)) {
+    return { ok: false, message: 'Invalid start date' };
+  }
+  if (end && !parseISODate(end)) {
+    return { ok: false, message: 'Invalid end date' };
+  }
+  if (end && !start) {
+    return { ok: false, message: 'End date requires a start date' };
+  }
+  if (start && end && end < start) {
+    return { ok: false, message: 'End date must be on or after the start date' };
+  }
+  if (start) {
+    const derived = yearFromISODate(start);
+    if (year && year !== derived) {
+      return { ok: false, message: 'Year must match the start date' };
+    }
+    year = derived;
+  }
+  if (url.length > MAX_URL_LENGTH) {
+    return { ok: false, message: 'Invalid url length' };
+  }
+  if (url.length > 0 && !validator.isURL(url, validatorURLOptions)) {
+    return { ok: false, message: 'Invalid url' };
+  }
+
+  return {
+    ok: true,
+    value: {
+      year,
+      start,
+      end,
+      url
+    }
+  };
+}
+
+function yearNumber(year) {
+  if (!year) return Number.POSITIVE_INFINITY;
+  const number = Number(year);
+  return Number.isFinite(number) ? number : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * Oldest first. Empty years sort last. Within a year, dated visits sort by
+ * start date and undated visits sort after them. A range belongs to the
+ * year of its start date (stored on the visit).
+ */
+export function compareVisits(a, b) {
+  const yearDiff = yearNumber(a.year) - yearNumber(b.year);
+  if (yearDiff !== 0) return yearDiff;
+
+  const aDated = a.start ? 0 : 1;
+  const bDated = b.start ? 0 : 1;
+  if (aDated !== bDated) return aDated - bDated;
+
+  if ((a.start || '') !== (b.start || '')) {
+    return (a.start || '') < (b.start || '') ? -1 : 1;
+  }
+  if ((a.end || '') !== (b.end || '')) {
+    return (a.end || '') < (b.end || '') ? -1 : 1;
+  }
+  return String(a.id || '').localeCompare(String(b.id || ''));
+}
+
+// Entry-level year/url stay in sync with the earliest visit so an
+// unmodified 1.2 reader still shows a sensible single value.
+export function refreshMirror(entry) {
+  const visits = Array.isArray(entry.visits) ? entry.visits : [];
+  if (visits.length === 0) {
+    entry.year = '';
+    entry.url = '';
+    return entry;
+  }
+
+  const earliest = [...visits].sort(compareVisits)[0];
+  entry.year = earliest.year || '';
+  entry.url = earliest.url || '';
+  return entry;
+}
+
+/**
+ * Keep a legacy single year/url scratch aligned with visits.
+ * Multiple visits, or a visit that already has dates, are left alone so
+ * POST /scratch cannot wipe them. The posted year/url are still stored on
+ * the entry by the caller, matching the 1.2 contract.
+ */
+export function syncLegacyVisit(entry) {
+  const year = entry.year || '';
+  const url = entry.url || '';
+
+  if (!Array.isArray(entry.visits) || entry.visits.length === 0) {
+    entry.visits = [createVisit({ year, url, start: '', end: '' })];
+    return entry;
+  }
+
+  if (entry.visits.length === 1 && !entry.visits[0].start && !entry.visits[0].end) {
+    entry.visits[0].year = year;
+    entry.visits[0].url = url;
+    entry.visits[0].start = entry.visits[0].start || '';
+    entry.visits[0].end = entry.visits[0].end || '';
+    return entry;
+  }
+
+  return entry;
+}
+
+export function formatDateRange(visit) {
+  if (!visit || !visit.start) return 'undated';
+  if (!visit.end || visit.end === visit.start) return visit.start;
+  return `${visit.start} – ${visit.end}`;
+}

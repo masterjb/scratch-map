@@ -42,6 +42,9 @@
   - Italian Map
   - Date Traveled To Location
   - Link a Photo Album URL to a Scratch
+  - Multiple visits per country, each with a year, an optional date range, and its own photo link
+  - Travel timeline of world-country visits
+  - Travel history for a chosen period, with a table and a CSV export
 
 <br />
 
@@ -65,6 +68,12 @@
 ![Canadian Map](https://user-images.githubusercontent.com/11009228/201794259-20e3f9b5-b126-4c8d-8cb0-820b6f16da0a.png)
 
 ![Example Pop-up](https://user-images.githubusercontent.com/11009228/201492766-4c1a7614-6d48-411f-90e4-97ac9a6f4ca1.png)
+
+<br />
+
+## Fork
+
+Multiple visits per country and the `/timeline` page are documented in [VISITS](docs/VISITS.md). Image, Unraid, backup, and merging upstream are in [FORK](docs/FORK.md).
 
 <br />
 

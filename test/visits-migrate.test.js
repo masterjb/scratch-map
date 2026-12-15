@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { migrateVisitsIfNeeded } from '../utils/visits-migrate.js';
+import { backupNames, readDb, startApp } from './helpers.js';
+
+test('old entries gain one visit, including a blank year, and the file is backed up', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'scratch-map-mig-'));
+  const dbFile = path.join(dir, 'db.json');
+  const original = JSON.stringify({
+    version: '1.2',
+    scratched: {
+      world: [
+        { code: 'FR', year: '2019', url: 'https://example.com/fr' },
+        { code: 'DE', year: '', url: '' }
+      ]
+    }
+  });
+  await writeFile(dbFile, original);
+
+  const db = { data: JSON.parse(original) };
+  const first = migrateVisitsIfNeeded(db, dbFile);
+  assert.equal(first.added, 2);
+  assert.ok(first.backup);
+  assert.equal(await readFile(first.backup, 'utf8'), original);
+  assert.equal(db.data.version, '1.2');
+  assert.equal(db.data.visitsSchema, 1);
+  assert.equal(db.data.scratched.world[0].year, '2019');
+  assert.equal(db.data.scratched.world[0].url, 'https://example.com/fr');
+  assert.equal(db.data.scratched.world[0].visits.length, 1);
+  assert.equal(db.data.scratched.world[0].visits[0].year, '2019');
+  assert.equal(db.data.scratched.world[0].visits[0].start, '');
+  assert.equal(db.data.scratched.world[1].visits[0].year, '');
+  assert.equal(db.data.scratched.world[1].visits[0].url, '');
+
+  const id = db.data.scratched.world[0].visits[0].id;
+  const second = migrateVisitsIfNeeded(db, dbFile);
+  assert.equal(second.migrated, false);
+  assert.equal(second.backup, null);
+  assert.equal(db.data.scratched.world[0].visits.length, 1);
+  assert.equal(db.data.scratched.world[0].visits[0].id, id);
+  assert.equal((await backupNames(dir)).length, 1);
+});
+
+test('an entry that already has visits is not wrapped again', () => {
+  const db = {
+    data: {
+      version: '1.2',
+      scratched: {
+        world: [
+          {
+            code: 'FR',
+            year: '2019',
+            url: '',
+            visits: [{ id: 'keep-me', year: '2019', start: '2019-06-01', end: '', url: '' }]
+          },
+          { code: 'DE', year: '2018', url: '' }
+        ]
+      }
+    }
+  };
+
+  const result = migrateVisitsIfNeeded(db, null);
+  assert.equal(result.added, 1);
+  assert.equal(result.backup, null);
+  assert.equal(db.data.scratched.world[0].visits.length, 1);
+  assert.equal(db.data.scratched.world[0].visits[0].id, 'keep-me');
+  assert.equal(db.data.scratched.world[1].visits[0].year, '2018');
+});
+
+test('develop-shaped visits are left in place and warned about', () => {
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    const db = {
+      data: {
+        version: '1.3',
+        scratched: {
+          world: [{
+            code: 'FR',
+            visits: [{ date: '06-01-2019 - 06-21-2019', url: '' }]
+          }]
+        }
+      }
+    };
+    const result = migrateVisitsIfNeeded(db, null);
+    assert.equal(result.added, 0);
+    assert.equal(db.data.scratched.world[0].visits[0].date, '06-01-2019 - 06-21-2019');
+    assert.equal(db.data.visitsSchema, 1);
+    assert.match(warnings[0], /upstream-develop/);
+  } finally {
+    console.warn = originalWarn;
+  }
+});
+
+test('startup migrates a 1.2 file once and a 1.0 countries list', async () => {
+  const original = {
+    version: '1.2',
+    scratched: {
+      world: [{ code: 'FR', year: '2019', url: '' }]
+    }
+  };
+  const app = await startApp({ db: original });
+  try {
+    const migrated = await readDb(app.dir);
+    const france = migrated.scratched.world.find((entry) => entry.code === 'FR');
+    assert.equal(migrated.version, '1.2');
+    assert.equal(migrated.visitsSchema, 1);
+    assert.equal(france.year, '2019');
+    assert.equal(france.visits.length, 1);
+    assert.equal(france.visits[0].year, '2019');
+    const backups = await backupNames(app.dir);
+    assert.equal(backups.length, 1);
+    const backupRaw = await readFile(path.join(app.dir, backups[0]), 'utf8');
+    assert.deepEqual(JSON.parse(backupRaw), original);
+    assert.match(app.log(), /backed up/);
+
+    const visitId = france.visits[0].id;
+    await app.stopProcess();
+
+    const again = await startApp({ dir: app.dir });
+    try {
+      const second = await readDb(again.dir);
+      const againFrance = second.scratched.world.find((entry) => entry.code === 'FR');
+      assert.equal(againFrance.visits.length, 1);
+      assert.equal(againFrance.visits[0].id, visitId);
+      assert.equal((await backupNames(again.dir)).length, 1);
+    } finally {
+      await again.cleanup();
+    }
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('startup renames 1.0 countries and then adds visits', async () => {
+  const app = await startApp({
+    db: {
+      scratched: {
+        countries: [{ code: 'IT', year: '2008', url: '' }]
+      }
+    }
+  });
+  try {
+    const migrated = await readDb(app.dir);
+    assert.equal(migrated.version, '1.2');
+    assert.equal(migrated.scratched.countries, undefined);
+    const italy = migrated.scratched.world.find((entry) => entry.code === 'IT');
+    assert.ok(italy);
+    assert.equal(italy.visits[0].year, '2008');
+    assert.equal(italy.visits[0].start, '');
+  } finally {
+    await app.cleanup();
+  }
+});

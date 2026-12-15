@@ -1,0 +1,86 @@
+extends layout
+include includes/flag
+
+block content
+  link(rel='stylesheet', href='/css/history.css')
+
+  main.history-page
+    h1#title Travel history
+    p.history-intro Countries visited on the world map, for forms that ask about a period of time.
+
+    if error
+      p.history-error(role='alert') #{error} Showing the last 5 years instead.
+
+    nav.history-presets(aria-label='Period')
+      each preset in presets
+        a.history-preset(href=preset.href class={active: preset.active} aria-current=preset.active ? 'true' : undefined) Last #{preset.years} years
+
+    form.history-range(method='get' action='/history')
+      if order === 'newest'
+        input(type='hidden' name='order' value='newest')
+      label
+        span From
+        input(type='date' name='from' value=period.custom ? period.from : '' required)
+      label
+        span To
+        input(type='date' name='to' value=period.to)
+      button(type='submit') Apply
+
+    p.history-window
+      | #{period.from} to #{period.to}.
+      |  
+      = countries.length === 1 ? '1 country' : `${countries.length} countries`
+      | , 
+      = visitCount === 1 ? '1 visit' : `${visitCount} visits`
+      | .
+
+    if undatedCount
+      p.history-warning
+        = undatedCount === 1 ? '1 undated visit.' : `${undatedCount} undated visits.`
+        |  Complete the dates before using them on a form.
+
+    if countries.length
+      p.history-countries
+        strong Countries, in order of first visit:
+        |  
+        = countries.map((country) => country.name).join(', ')
+
+    div.history-actions
+      a.history-action(href=csvHref) Download CSV
+      a.history-toggle(href=oldestHref class={active: order === 'oldest'}) Oldest first
+      a.history-toggle(href=newestHref class={active: order === 'newest'}) Newest first
+      button#history-copy.history-action(type='button') Copy
+
+    details.history-plain
+      summary Plain text
+      pre#history-plain= plain
+
+    if rows.length === 0
+      p.history-empty No visits in this period.
+    else
+      div.history-scroll
+        table.history-table
+          caption.visually-hidden Visits in the selected period
+          thead
+            tr
+              th Country
+              th From
+              th To
+              th Days
+          tbody
+            each row in rows
+              tr
+                td
+                  span.country
+                    +flag(row.code)
+                    span.country-name= row.name
+                td
+                  = row.fromLabel
+                  if row.outside
+                    span.history-note= row.outside
+                  if row.undated
+                    span.history-note Dates must be completed for forms
+                td= row.toLabel
+                td= row.daysLabel
+
+  script(src='/js/history-copy.js')

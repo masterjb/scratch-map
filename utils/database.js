@@ -1,11 +1,13 @@
 import fs from 'fs';
 import path from "path";
 import { JSONFileSyncPreset } from 'lowdb/node'
+import { migrateVisitsIfNeeded } from './visits-migrate.js';
 
 let db;
 
 const defaultData = {
   version: "1.2",
+  visitsSchema: 1,
   scratched: { }
 };
 
@@ -33,6 +35,9 @@ export const createConnection = async () => {
 
   // update map arrays for new/changed maps
   updateDBMaps();
+
+  // additive visits migration; db version stays 1.2 (see visits-migrate.js)
+  migrateVisitsIfNeeded(db, dbFile);
 
   db.write();
 };

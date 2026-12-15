@@ -3,6 +3,7 @@ import path from "path";
 import validator from 'validator';
 
 import { validTypes, getConnection } from '../utils/database.js';
+import { syncLegacyVisit } from '../utils/visits.js';
 
 const maxURLLength = 1024;
 const validatorURLOptions = {
@@ -149,13 +150,16 @@ export const postScratch = (async (req, res, next) => {
         // update existing scratch
         scratched[req.body.type][existsIndex].year = req.body.year;
         scratched[req.body.type][existsIndex].url = sanitizedUrl;
+        syncLegacyVisit(scratched[req.body.type][existsIndex]);
       } else {
         // add new scratch
-        scratched[req.body.type].push({
+        const entry = {
           'code': req.body.code.toUpperCase(),
           'year': req.body.year || '',
           'url': sanitizedUrl || ''
-        });
+        };
+        syncLegacyVisit(entry);
+        scratched[req.body.type].push(entry);
       }
 
       getConnection().data.scratched = scratched;
