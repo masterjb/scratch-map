@@ -11,7 +11,10 @@ function loadCopy() {
     window: {}
   };
   context.globalThis = context;
-  vm.runInNewContext(`${code}\nglobalThis.copyMethod = copyMethod;\nglobalThis.installHistoryCopy = installHistoryCopy;`, context);
+  vm.runInNewContext(
+    `${code}\nglobalThis.copyMethod = copyMethod;\nglobalThis.installHistoryCopy = installHistoryCopy;`,
+    context
+  );
   return context;
 }
 
@@ -22,14 +25,20 @@ function fakeDocument(execCommand) {
     hidden: false,
     disabled: false,
     listeners: {},
-    addEventListener(type, fn) { this.listeners[type] = fn; }
+    addEventListener(type, fn) {
+      this.listeners[type] = fn;
+    }
   };
   const source = { textContent: 'United Arab Emirates  2019-01-01' };
   return {
     button,
     body: {
-      appendChild(node) { nodes.push(node); },
-      removeChild(node) { nodes.splice(nodes.indexOf(node), 1); }
+      appendChild(node) {
+        nodes.push(node);
+      },
+      removeChild(node) {
+        nodes.splice(nodes.indexOf(node), 1);
+      }
     },
     createElement() {
       return {
@@ -37,7 +46,9 @@ function fakeDocument(execCommand) {
         style: {},
         setAttribute() {},
         focus() {},
-        select() { this.selected = true; }
+        select() {
+          this.selected = true;
+        }
       };
     },
     execCommand,

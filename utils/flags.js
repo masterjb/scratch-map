@@ -7,13 +7,16 @@ import { fileURLToPath } from 'url';
 const flagDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public/images/flags');
 
 export const flagCodes = new Set(
-  fs.readdirSync(flagDir)
+  fs
+    .readdirSync(flagDir)
     .filter((name) => name.endsWith('.svg'))
     .map((name) => name.slice(0, -4))
 );
 
 export function flagSrc(code) {
-  const id = String(code || '').trim().toLowerCase();
+  const id = String(code || '')
+    .trim()
+    .toLowerCase();
   if (!/^[a-z]{2}$/.test(id) || !flagCodes.has(id)) return '';
   return `/images/flags/${id}.svg`;
 }

@@ -61,13 +61,15 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
     if (!entry || typeof entry !== 'object') continue;
     const visits = Array.isArray(entry.visits)
       ? entry.visits
-      : [{
-          id: '',
-          year: entry.year == null ? '' : String(entry.year),
-          start: '',
-          end: '',
-          url: entry.url || ''
-        }];
+      : [
+          {
+            id: '',
+            year: entry.year == null ? '' : String(entry.year),
+            start: '',
+            end: '',
+            url: entry.url || ''
+          }
+        ];
 
     for (const visit of visits) {
       if (!visit || typeof visit !== 'object') continue;
@@ -199,4 +201,3 @@ export function rankCountries(visits) {
     share: widest ? Math.round((row.days / widest) * 1000) / 10 : 0
   }));
 }
-

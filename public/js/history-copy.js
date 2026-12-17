@@ -13,7 +13,7 @@ function copyWithTextarea(doc, text) {
   doc.body.appendChild(area);
   area.focus();
   area.select();
-  let copied = false;
+  let copied;
   try {
     copied = doc.execCommand('copy');
   } catch (error) {
@@ -52,9 +52,10 @@ if (typeof document !== 'undefined') {
   installHistoryCopy(document, {
     clipboard: Boolean(navigator.clipboard && navigator.clipboard.writeText),
     secure: window.isSecureContext === true,
-    execCommand: typeof document.execCommand === 'function' && document.queryCommandSupported
-      ? document.queryCommandSupported('copy') !== false
-      : typeof document.execCommand === 'function',
+    execCommand:
+      typeof document.execCommand === 'function' && document.queryCommandSupported
+        ? document.queryCommandSupported('copy') !== false
+        : typeof document.execCommand === 'function',
     writeText(text) {
       return navigator.clipboard.writeText(text);
     }

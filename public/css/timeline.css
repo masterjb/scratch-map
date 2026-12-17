@@ -179,7 +179,7 @@
 }
 
 .timeline-spine::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 50%;
   top: 0;
@@ -221,8 +221,12 @@
   padding: 0;
 }
 
-.note-left { grid-column: 1; }
-.note-right { grid-column: 2; }
+.note-left {
+  grid-column: 1;
+}
+.note-right {
+  grid-column: 2;
+}
 
 .timeline-card {
   background: #fff;

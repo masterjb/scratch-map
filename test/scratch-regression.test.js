@@ -7,7 +7,7 @@ import { readDb, startApp } from './helpers.js';
 async function scratch(base, body) {
   const response = await fetch(`${base}/scratch`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body)
   });
   const json = await response.json();
@@ -70,11 +70,17 @@ test('POST /scratch still validates and stores a single year and url', async () 
     const removed = await scratch(app.base, { ...france, scratch: false, year: '', url: '' });
     assert.equal(removed.status, 200);
     assert.equal(removed.body.message, 'FR successfully unscratched!');
-    assert.equal(removed.body.scratched.find((entry) => entry.code === 'FR'), undefined);
+    assert.equal(
+      removed.body.scratched.find((entry) => entry.code === 'FR'),
+      undefined
+    );
 
     const stored = await readDb(app.dir);
     assert.equal(stored.version, '1.2');
-    assert.equal(stored.scratched.world.find((entry) => entry.code === 'FR'), undefined);
+    assert.equal(
+      stored.scratched.world.find((entry) => entry.code === 'FR'),
+      undefined
+    );
   } finally {
     await app.cleanup();
   }
