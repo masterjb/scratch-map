@@ -1,0 +1,4 @@
+#!/bin/sh
+# Neutral wording in the public history: refuse messages that name a local planning tool.
+# Git runs this hook when core.hooksPath is .githooks (set by the "prepare" script on install).
+exec node scripts/check-commit-message.js "$1"
