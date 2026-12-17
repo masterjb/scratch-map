@@ -119,7 +119,7 @@ async function openVisitManager(object) {
   });
 
   if (result.isConfirmed && result.value && result.value.unscratch) {
-    const count = (findScratched(object.code) && findScratched(object.code).visits || []).length;
+    const count = ((findScratched(object.code) && findScratched(object.code).visits) || []).length;
     const confirmed = await Swal.fire({
       title: 'Remove country?',
       text: removalWarning(count),
@@ -151,12 +151,12 @@ async function openVisitManager(object) {
 
   function openEditor(visit) {
     document.getElementById('visit-id').value = visit ? visit.id : '';
-    document.getElementById('visit-year').value = visit ? (visit.year || '') : '';
-    document.getElementById('visit-start').value = visit ? (visit.start || '') : '';
-    document.getElementById('visit-end').value = visit ? (visit.end || '') : '';
+    document.getElementById('visit-year').value = visit ? visit.year || '' : '';
+    document.getElementById('visit-start').value = visit ? visit.start || '' : '';
+    document.getElementById('visit-end').value = visit ? visit.end || '' : '';
     document.getElementById('visit-url').value = visit ? decodeHtml(visit.url || '') : '';
     document.getElementById('visit-type').value = visit && visit.type === 'transit' ? 'transit' : 'stay';
-    document.getElementById('visit-comment').value = visit ? (visit.comment || '') : '';
+    document.getElementById('visit-comment').value = visit ? visit.comment || '' : '';
     bindCommentCounter();
     document.getElementById('visit-message').textContent = '';
     setEditorOpen(true);
@@ -181,12 +181,7 @@ async function openVisitManager(object) {
     if (event.target.closest('#visit-save')) {
       const fields = readVisitForm();
       const id = document.getElementById('visit-id').value;
-      const json = await sendVisit(
-        object,
-        id ? 'PUT' : 'POST',
-        id ? `/${encodeURIComponent(id)}` : '',
-        fields
-      );
+      const json = await sendVisit(object, id ? 'PUT' : 'POST', id ? `/${encodeURIComponent(id)}` : '', fields);
       if (!json) return;
       entry = json.entry;
       setEditorOpen(false);
@@ -217,19 +212,19 @@ async function openVisitManager(object) {
 function visitManagerHtml() {
   return (
     `<label for="visit-scratched" class="visit-scratched">` +
-      `<span>Scratched:</span>` +
-      `<input type="checkbox" id="visit-scratched" checked>` +
+    `<span>Scratched:</span>` +
+    `<input type="checkbox" id="visit-scratched" checked>` +
     `</label>` +
     `<p class="visit-hint">Uncheck Scratched and press Done to remove this country.</p>` +
     `<div id="visit-list" class="visit-list"></div>` +
     `<button type="button" id="visit-add" class="visit-add">Add visit</button>` +
     `<div id="visit-editor" hidden>` +
-      `<input type="hidden" id="visit-id" value="">` +
-      visitFormFieldsHtml() +
-      `<div class="visit-editor-actions">` +
-        `<button type="button" id="visit-save">Save visit</button>` +
-        `<button type="button" id="visit-cancel">Cancel</button>` +
-      `</div>` +
+    `<input type="hidden" id="visit-id" value="">` +
+    visitFormFieldsHtml() +
+    `<div class="visit-editor-actions">` +
+    `<button type="button" id="visit-save">Save visit</button>` +
+    `<button type="button" id="visit-cancel">Cancel</button>` +
+    `</div>` +
     `</div>` +
     `<p id="visit-message" class="visit-message" role="alert"></p>`
   );
@@ -268,7 +263,7 @@ async function postLegacyScratch(object, { scratch, year, url }) {
     const raw = await fetch('/scratch', {
       method: 'POST',
       headers: {
-        'Accept': 'application/json',
+        Accept: 'application/json',
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
@@ -309,7 +304,7 @@ async function sendVisit(object, method, suffix, fields) {
   try {
     const options = {
       method,
-      headers: { 'Accept': 'application/json' }
+      headers: { Accept: 'application/json' }
     };
     if (fields) {
       options.headers['Content-Type'] = 'application/json';

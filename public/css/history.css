@@ -18,10 +18,19 @@
   text-align: center;
 }
 
-.history-intro { margin: 0 auto 16px; max-width: 62ch; }
-.history-window { margin: 16px 0 8px; }
-.history-countries { margin: 0 0 16px; }
-.history-empty { text-align: center; }
+.history-intro {
+  margin: 0 auto 16px;
+  max-width: 62ch;
+}
+.history-window {
+  margin: 16px 0 8px;
+}
+.history-countries {
+  margin: 0 0 16px;
+}
+.history-empty {
+  text-align: center;
+}
 
 .history-warning,
 .history-error {
@@ -32,7 +41,9 @@
   line-height: 1.4;
 }
 
-.history-error { margin: 0 0 12px; }
+.history-error {
+  margin: 0 0 12px;
+}
 
 .history-presets,
 .history-actions {
@@ -173,8 +184,17 @@
 }
 
 .flag img,
-.flag svg { display: block; width: 24px; height: 16px; object-fit: cover; }
-.flag-code { font-size: 8px; font-weight: 700; color: #1f1e1b; }
+.flag svg {
+  display: block;
+  width: 24px;
+  height: 16px;
+  object-fit: cover;
+}
+.flag-code {
+  font-size: 8px;
+  font-weight: 700;
+  color: #1f1e1b;
+}
 
 .history-plain {
   margin: 0 0 16px;
@@ -186,7 +206,7 @@
   background: #fff;
   border: 1px solid #d9d6cf;
   padding: 12px;
-  font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+  font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
   font-size: 14px;
   line-height: 1.45;
 }
@@ -204,10 +224,19 @@
 }
 
 @media (max-width: 700px) {
-  .history-page { width: min(100% - 24px, 1120px); }
-  .history-intro, .history-window { text-align: left; }
-  .history-range { justify-content: stretch; }
-  .history-range label { flex: 1 1 140px; }
+  .history-page {
+    width: min(100% - 24px, 1120px);
+  }
+  .history-intro,
+  .history-window {
+    text-align: left;
+  }
+  .history-range {
+    justify-content: stretch;
+  }
+  .history-range label {
+    flex: 1 1 140px;
+  }
 }
 
 @media print {
@@ -220,12 +249,27 @@
     display: none !important;
   }
 
-  body, .history-page { background: #fff; color: #000; }
-  .history-page { width: 100%; margin: 0; }
-  .history-table th { background: #fff; color: #000; }
-  a { color: #000; text-decoration: none; }
+  body,
+  .history-page {
+    background: #fff;
+    color: #000;
+  }
+  .history-page {
+    width: 100%;
+    margin: 0;
+  }
+  .history-table th {
+    background: #fff;
+    color: #000;
+  }
+  a {
+    color: #000;
+    text-decoration: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .history-page * { scroll-behavior: auto; }
+  .history-page * {
+    scroll-behavior: auto;
+  }
 }

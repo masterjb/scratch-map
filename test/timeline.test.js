@@ -31,20 +31,44 @@ describe('merged days', () => {
     ]);
     assert.ok(Date.now() - started < 50);
     assert.equal(days, visitDurationDays({ start: '1900-01-01', end: '1902-12-31' }));
-    assert.equal(mergedInclusiveDays([
-      { start: '2019-06-01', end: '2019-06-10' },
-      { start: '2019-06-08', end: '2019-06-12' }
-    ]), 12);
+    assert.equal(
+      mergedInclusiveDays([
+        { start: '2019-06-01', end: '2019-06-10' },
+        { start: '2019-06-08', end: '2019-06-12' }
+      ]),
+      12
+    );
   });
 });
 
 describe('totals', () => {
   test('counts countries, visits, unique days, and the longest trip', () => {
     const stats = timelineStats([
-      { code: 'FR', name: 'France', start: '2019-06-01', end: '2019-06-21', rangeLabel: '2019-06-01 – 2019-06-21', days: 21 },
-      { code: 'FR', name: 'France', start: '2019-01-05', end: '2019-01-08', rangeLabel: '2019-01-05 – 2019-01-08', days: 4 },
+      {
+        code: 'FR',
+        name: 'France',
+        start: '2019-06-01',
+        end: '2019-06-21',
+        rangeLabel: '2019-06-01 – 2019-06-21',
+        days: 21
+      },
+      {
+        code: 'FR',
+        name: 'France',
+        start: '2019-01-05',
+        end: '2019-01-08',
+        rangeLabel: '2019-01-05 – 2019-01-08',
+        days: 4
+      },
       { code: 'FR', name: 'France', start: '', end: '', rangeLabel: 'undated', days: null },
-      { code: 'IT', name: 'Italy', start: '2019-12-20', end: '2020-01-09', rangeLabel: '2019-12-20 – 2020-01-09', days: 21 },
+      {
+        code: 'IT',
+        name: 'Italy',
+        start: '2019-12-20',
+        end: '2020-01-09',
+        rangeLabel: '2019-12-20 – 2020-01-09',
+        days: 21
+      },
       { code: 'DE', name: 'Germany', start: '', end: '', rangeLabel: 'undated', days: null }
     ]);
 
@@ -77,7 +101,10 @@ describe('country ranking', () => {
       { code: 'IT', name: 'Italy', start: '2018-09-02', end: '2018-09-06', days: 5 }
     ]);
 
-    assert.deepEqual(ranked.map((row) => row.code), ['ES', 'FR', 'IT', 'DE']);
+    assert.deepEqual(
+      ranked.map((row) => row.code),
+      ['ES', 'FR', 'IT', 'DE']
+    );
     assert.equal(ranked[0].days, 21);
     assert.equal(ranked[0].visits, 1);
     assert.equal(ranked[0].share, 100);
@@ -95,9 +122,33 @@ describe('country ranking', () => {
 describe('passing through', () => {
   test('keeps the country and the visit, and leaves the days and the longest trip alone', () => {
     const visits = [
-      { code: 'FR', name: 'France', type: 'stay', start: '2019-06-01', end: '2019-06-03', rangeLabel: '2019-06-01 – 2019-06-03', days: 3 },
-      { code: 'LU', name: 'Luxembourg', type: 'transit', start: '2019-06-01', end: '2019-06-20', rangeLabel: '2019-06-01 – 2019-06-20', days: 20 },
-      { code: 'AT', name: 'Austria', type: 'transit', start: '2019-07-01', end: '2019-07-01', rangeLabel: '2019-07-01', days: 1 }
+      {
+        code: 'FR',
+        name: 'France',
+        type: 'stay',
+        start: '2019-06-01',
+        end: '2019-06-03',
+        rangeLabel: '2019-06-01 – 2019-06-03',
+        days: 3
+      },
+      {
+        code: 'LU',
+        name: 'Luxembourg',
+        type: 'transit',
+        start: '2019-06-01',
+        end: '2019-06-20',
+        rangeLabel: '2019-06-01 – 2019-06-20',
+        days: 20
+      },
+      {
+        code: 'AT',
+        name: 'Austria',
+        type: 'transit',
+        start: '2019-07-01',
+        end: '2019-07-01',
+        rangeLabel: '2019-07-01',
+        days: 1
+      }
     ];
     const stats = timelineStats(visits);
     assert.equal(stats.countries, 3);
@@ -107,11 +158,14 @@ describe('passing through', () => {
     assert.match(stats.longestLabel, /^France,/);
 
     const ranked = rankCountries(visits);
-    assert.deepEqual(ranked.map((row) => [row.code, row.days, row.visits, row.transit]), [
-      ['FR', 3, 1, false],
-      ['AT', 0, 1, true],
-      ['LU', 0, 1, true]
-    ]);
+    assert.deepEqual(
+      ranked.map((row) => [row.code, row.days, row.visits, row.transit]),
+      [
+        ['FR', 3, 1, false],
+        ['AT', 0, 1, true],
+        ['LU', 0, 1, true]
+      ]
+    );
   });
 
   test('a stay on the same days as a drive-through is counted once', () => {
@@ -125,18 +179,26 @@ describe('passing through', () => {
   });
 
   test('keeps the comment on the card and does not print a day count for a drive-through', () => {
-    const groups = buildTimeline([{
-      code: 'LU',
-      visits: [{
-        id: 'lu',
-        year: '2019',
-        start: '2019-07-01',
-        end: '2019-07-01',
-        url: '',
-        type: 'transit',
-        comment: '<i>drove through</i>'
-      }]
-    }], { LU: 'Luxembourg' }, 'newest');
+    const groups = buildTimeline(
+      [
+        {
+          code: 'LU',
+          visits: [
+            {
+              id: 'lu',
+              year: '2019',
+              start: '2019-07-01',
+              end: '2019-07-01',
+              url: '',
+              type: 'transit',
+              comment: '<i>drove through</i>'
+            }
+          ]
+        }
+      ],
+      { LU: 'Luxembourg' },
+      'newest'
+    );
     const visit = groups[0].visits[0];
     assert.equal(visit.transit, true);
     assert.equal(visit.typeLabel, 'Passing through');
@@ -159,9 +221,7 @@ describe('grouping', () => {
     },
     {
       code: 'IT',
-      visits: [
-        { id: 'ny', year: '2019', start: '2019-12-20', end: '2020-01-09', url: '' }
-      ]
+      visits: [{ id: 'ny', year: '2019', start: '2019-12-20', end: '2020-01-09', url: '' }]
     },
     {
       code: 'DE',
@@ -170,19 +230,23 @@ describe('grouping', () => {
     },
     {
       code: 'ES',
-      visits: [
-        { id: 'blank', year: '', start: '', end: '', url: '' }
-      ]
+      visits: [{ id: 'blank', year: '', start: '', end: '', url: '' }]
     }
   ];
   const names = { FR: 'France', IT: 'Italy', DE: 'Germany', ES: 'Spain' };
 
   test('groups by start year, oldest first, with undated visits last in the year', () => {
     const groups = buildTimeline(entries, names, 'oldest');
-    assert.deepEqual(groups.map((group) => group.label), ['2018', '2019', 'Undated']);
+    assert.deepEqual(
+      groups.map((group) => group.label),
+      ['2018', '2019', 'Undated']
+    );
     assert.equal(groups[0].visits[0].name, 'Germany');
     assert.equal(groups[0].visits[0].rangeLabel, 'undated');
-    assert.deepEqual(groups[1].visits.map((visit) => visit.id), ['jan', 'june', 'ny', 'plain']);
+    assert.deepEqual(
+      groups[1].visits.map((visit) => visit.id),
+      ['jan', 'june', 'ny', 'plain']
+    );
     assert.equal(groups[1].visits[1].durationLabel, '21 days / 3 weeks');
     assert.equal(groups[1].visits[2].year, '2019');
     assert.equal(groups[1].visits[2].rangeLabel, '2019-12-20 – 2020-01-09');
@@ -194,8 +258,14 @@ describe('grouping', () => {
 
   test('newest first reverses years and dated visits but keeps undated visits at the bottom', () => {
     const groups = buildTimeline(entries, names, 'newest');
-    assert.deepEqual(groups.map((group) => group.year), ['2019', '2018', '']);
-    assert.deepEqual(groups[0].visits.map((visit) => visit.id), ['ny', 'june', 'jan', 'plain']);
+    assert.deepEqual(
+      groups.map((group) => group.year),
+      ['2019', '2018', '']
+    );
+    assert.deepEqual(
+      groups[0].visits.map((visit) => visit.id),
+      ['ny', 'june', 'jan', 'plain']
+    );
     assert.equal(groups[1].visits[0].name, 'Germany');
   });
 
@@ -205,13 +275,15 @@ describe('grouping', () => {
       const year = 2000 + (i % 20);
       many.push({
         code: 'FR',
-        visits: [{
-          id: String(i),
-          year: String(year),
-          start: `${year}-03-01`,
-          end: `${year}-03-10`,
-          url: ''
-        }]
+        visits: [
+          {
+            id: String(i),
+            year: String(year),
+            start: `${year}-03-01`,
+            end: `${year}-03-10`,
+            url: ''
+          }
+        ]
       });
     }
     const started = Date.now();

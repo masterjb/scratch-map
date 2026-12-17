@@ -80,13 +80,15 @@ test('upstream 1.3 visits convert to dated visits and version returns to 1.2', (
     data: {
       version: '1.3',
       scratched: {
-        world: [{
-          code: 'FR',
-          visits: [
-            { date: '06-01-2019 - 06-21-2019', url: 'https://example.com/a' },
-            { date: 'not-a-date', url: '' }
-          ]
-        }]
+        world: [
+          {
+            code: 'FR',
+            visits: [
+              { date: '06-01-2019 - 06-21-2019', url: 'https://example.com/a' },
+              { date: 'not-a-date', url: '' }
+            ]
+          }
+        ]
       }
     }
   };
@@ -183,17 +185,19 @@ test('schema 1 visits gain stay and an empty comment once, and the file is backe
     version: '1.2',
     visitsSchema: 1,
     scratched: {
-      world: [{
-        code: 'FR',
-        year: '2019',
-        url: '',
-        visits: [
-          { id: 'dated', year: '2019', start: '2019-06-01', end: '2019-06-03', url: '' },
-          { id: 'noted', year: '2019', start: '', end: '', url: '', type: 'transit', comment: '  night\ntrain  ' },
-          { id: 'long', year: '2019', start: '', end: '', url: '', comment: 'x'.repeat(205) },
-          { id: 'odd', year: '2019', start: '', end: '', url: '', type: 'holiday' }
-        ]
-      }]
+      world: [
+        {
+          code: 'FR',
+          year: '2019',
+          url: '',
+          visits: [
+            { id: 'dated', year: '2019', start: '2019-06-01', end: '2019-06-03', url: '' },
+            { id: 'noted', year: '2019', start: '', end: '', url: '', type: 'transit', comment: '  night\ntrain  ' },
+            { id: 'long', year: '2019', start: '', end: '', url: '', comment: 'x'.repeat(205) },
+            { id: 'odd', year: '2019', start: '', end: '', url: '', type: 'holiday' }
+          ]
+        }
+      ]
     }
   };
   await writeFile(dbFile, JSON.stringify(original));
@@ -238,10 +242,13 @@ test('migration backups rotate with BACKUP_KEEP like other backups', async () =>
   process.env.BACKUP_KEEP = '2';
   const dir = await mkdtemp(path.join(tmpdir(), 'scratch-map-mig-'));
   const dbFile = path.join(dir, 'db.json');
-  await writeFile(dbFile, JSON.stringify({
-    version: '1.2',
-    scratched: { world: [{ code: 'FR', year: '2019', url: '' }] }
-  }));
+  await writeFile(
+    dbFile,
+    JSON.stringify({
+      version: '1.2',
+      scratched: { world: [{ code: 'FR', year: '2019', url: '' }] }
+    })
+  );
   try {
     const db = { data: JSON.parse(await readFile(dbFile, 'utf8')) };
     migrateVisitsIfNeeded(db, dbFile);

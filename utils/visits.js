@@ -63,7 +63,15 @@ export function isTransit(visit) {
   return Boolean(visit && visit.type === VISIT_TYPE_TRANSIT);
 }
 
-export function createVisit({ id, year = '', start = '', end = '', url = '', type = VISIT_TYPE_STAY, comment = '' } = {}) {
+export function createVisit({
+  id,
+  year = '',
+  start = '',
+  end = '',
+  url = '',
+  type = VISIT_TYPE_STAY,
+  comment = ''
+} = {}) {
   return {
     id: id || randomUUID(),
     year: year || '',
@@ -95,8 +103,8 @@ export function sanitizeInput(string) {
     "'": '&#x27;',
     '/': '&#x2F;'
   };
-  const reg = /[&<>"'/]/ig;
-  return String(string).replace(reg, (match) => (map[match]));
+  const reg = /[&<>"'/]/gi;
+  return String(string).replace(reg, (match) => map[match]);
 }
 
 function readString(value) {
@@ -131,7 +139,14 @@ export function validateVisitInput(input) {
   const commentInput = readString(source.comment);
   const typeInput = readType(source.type);
 
-  if (yearInput === null || startInput === null || endInput === null || urlInput === null || commentInput === null || typeInput === null) {
+  if (
+    yearInput === null ||
+    startInput === null ||
+    endInput === null ||
+    urlInput === null ||
+    commentInput === null ||
+    typeInput === null
+  ) {
     return { ok: false, message: 'Invalid data type' };
   }
 
@@ -286,15 +301,16 @@ export function homeVisitRows(entries, names = {}) {
   const rows = [];
   for (const entry of entries || []) {
     const name = names[entry.code] || entry.code;
-    const visits = Array.isArray(entry.visits) && entry.visits.length
-      ? entry.visits
-      : [{ year: entry.year || '', start: '', end: '', url: entry.url || '' }];
+    const visits =
+      Array.isArray(entry.visits) && entry.visits.length
+        ? entry.visits
+        : [{ year: entry.year || '', start: '', end: '', url: entry.url || '' }];
     for (const visit of visits) {
       const year = visit.year || (visit.start ? String(visit.start).slice(0, 4) : '');
       rows.push({
         name,
         year: year || '—',
-        dates: visit.start ? formatDateRange(visit) : (year ? `${year} (no exact dates)` : '—'),
+        dates: visit.start ? formatDateRange(visit) : year ? `${year} (no exact dates)` : '—',
         url: visit.url || '',
         type: isTransit(visit) ? VISIT_TYPE_TRANSIT : VISIT_TYPE_STAY,
         typeLabel: visitTypeLabel(visit.type),

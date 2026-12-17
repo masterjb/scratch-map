@@ -45,16 +45,20 @@ export function migrateVisitsIfNeeded(db, dbFile) {
   }
   const failed = collectDevelopEntries(data).length;
   if (failed > 0) {
-    console.warn('scratch-map: some upstream 1.3 visit dates could not be converted and were left unchanged. See docs/FORK.md.');
+    console.warn(
+      'scratch-map: some upstream 1.3 visit dates could not be converted and were left unchanged. See docs/FORK.md.'
+    );
   }
 
   for (const entry of pending) {
-    entry.visits = [createVisit({
-      year: entry.year == null ? '' : String(entry.year),
-      start: '',
-      end: '',
-      url: entry.url == null ? '' : String(entry.url)
-    })];
+    entry.visits = [
+      createVisit({
+        year: entry.year == null ? '' : String(entry.year),
+        start: '',
+        end: '',
+        url: entry.url == null ? '' : String(entry.url)
+      })
+    ];
   }
 
   let typed = 0;
@@ -127,11 +131,13 @@ function isConvertibleDevelopVisit(visit) {
 }
 
 function isDevelopVisit(visit) {
-  return Boolean(visit
-    && typeof visit === 'object'
-    && typeof visit.date === 'string'
-    && visit.start === undefined
-    && visit.year === undefined);
+  return Boolean(
+    visit &&
+    typeof visit === 'object' &&
+    typeof visit.date === 'string' &&
+    visit.start === undefined &&
+    visit.year === undefined
+  );
 }
 
 export function entryHasDevelopVisits(entry) {
@@ -151,4 +157,3 @@ function collectDevelopEntries(data) {
   }
   return found;
 }
-

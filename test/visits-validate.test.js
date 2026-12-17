@@ -15,7 +15,12 @@ describe('validateVisitInput', () => {
     const yearOnly = validateVisitInput({ year: '2019', start: '', end: '', url: '' });
     assert.equal(yearOnly.ok, true);
     assert.deepEqual(yearOnly.value, {
-      year: '2019', start: '', end: '', url: '', type: 'stay', comment: ''
+      year: '2019',
+      start: '',
+      end: '',
+      url: '',
+      type: 'stay',
+      comment: ''
     });
 
     const blank = validateVisitInput({});
@@ -45,8 +50,14 @@ describe('validateVisitInput', () => {
   test('accepts equal start and end and a leap day', () => {
     assert.equal(validateVisitInput({ start: '2020-02-29', end: '2020-02-29' }).ok, true);
     assert.match(validateVisitInput({ year: '0' }).message, /Year must be between 1900 and /);
-    assert.match(validateVisitInput({ start: '0100-01-01', end: '9999-12-31' }).message, /cannot be longer than 1098 days|Year must be between/);
-    assert.match(validateVisitInput({ start: '2000-01-01', end: '2010-01-01' }).message, /cannot be longer than 1098 days/);
+    assert.match(
+      validateVisitInput({ start: '0100-01-01', end: '9999-12-31' }).message,
+      /cannot be longer than 1098 days|Year must be between/
+    );
+    assert.match(
+      validateVisitInput({ start: '2000-01-01', end: '2010-01-01' }).message,
+      /cannot be longer than 1098 days/
+    );
   });
 
   test('rejects an end date without a start, a reversed range, and impossible days', () => {
@@ -187,17 +198,20 @@ test('equal start dates sort by country name, then code, then id', () => {
 });
 
 test('home rows list every visit with its year and dates', () => {
-  const rows = homeVisitRows([
-    {
-      code: 'FR',
-      year: '2019',
-      url: 'https://example.com/a',
-      visits: [
-        { year: '2019', start: '2019-06-01', end: '2019-06-10', url: 'https://example.com/a' },
-        { year: '2020', start: '', end: '', url: '' }
-      ]
-    }
-  ], { FR: 'France' });
+  const rows = homeVisitRows(
+    [
+      {
+        code: 'FR',
+        year: '2019',
+        url: 'https://example.com/a',
+        visits: [
+          { year: '2019', start: '2019-06-01', end: '2019-06-10', url: 'https://example.com/a' },
+          { year: '2020', start: '', end: '', url: '' }
+        ]
+      }
+    ],
+    { FR: 'France' }
+  );
   assert.equal(rows.length, 2);
   assert.equal(rows[0].dates, '2019-06-01 – 2019-06-10');
   assert.equal(rows[1].dates, '2020 (no exact dates)');
@@ -207,19 +221,24 @@ test('home rows list every visit with its year and dates', () => {
 });
 
 test('home rows carry a transit marker and the comment text', () => {
-  const rows = homeVisitRows([
-    {
-      code: 'LU',
-      visits: [{
-        year: '2019',
-        start: '2019-07-01',
-        end: '2019-07-01',
-        url: '',
-        type: 'transit',
-        comment: '<b>drove through</b>'
-      }]
-    }
-  ], { LU: 'Luxembourg' });
+  const rows = homeVisitRows(
+    [
+      {
+        code: 'LU',
+        visits: [
+          {
+            year: '2019',
+            start: '2019-07-01',
+            end: '2019-07-01',
+            url: '',
+            type: 'transit',
+            comment: '<b>drove through</b>'
+          }
+        ]
+      }
+    ],
+    { LU: 'Luxembourg' }
+  );
   assert.equal(rows[0].transit, true);
   assert.equal(rows[0].typeLabel, 'Passing through');
   assert.equal(rows[0].comment, '<b>drove through</b>');

@@ -47,10 +47,7 @@ function formatRange(visit) {
 
 function visitField(id, label, control) {
   return (
-    `<div class="visit-field">` +
-      `<label class="visit-field-label" for="${id}">${label}</label>` +
-      control +
-    `</div>`
+    `<div class="visit-field">` + `<label class="visit-field-label" for="${id}">${label}</label>` + control + `</div>`
   );
 }
 
@@ -58,39 +55,31 @@ function visitFormFieldsHtml(urlPlaceholder) {
   const placeholder = escapeHtml(urlPlaceholder || '');
   return (
     `<div class="visit-fields">` +
-      visitField(
-        'visit-year',
-        'Year you visited',
-        `<input id="visit-year" class="visit-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off">`
-      ) +
-      visitField(
-        'visit-start',
-        'Start date (optional)',
-        `<input id="visit-start" class="visit-control" type="date">`
-      ) +
-      visitField(
-        'visit-end',
-        'End date (optional)',
-        `<input id="visit-end" class="visit-control" type="date">`
-      ) +
-      visitField(
-        'visit-type',
-        'Type',
-        `<select id="visit-type" class="visit-control">` +
-          `<option value="stay" selected>Stay</option>` +
-          `<option value="transit">Passing through</option>` +
+    visitField(
+      'visit-year',
+      'Year you visited',
+      `<input id="visit-year" class="visit-control" type="text" inputmode="numeric" maxlength="4" autocomplete="off">`
+    ) +
+    visitField('visit-start', 'Start date (optional)', `<input id="visit-start" class="visit-control" type="date">`) +
+    visitField('visit-end', 'End date (optional)', `<input id="visit-end" class="visit-control" type="date">`) +
+    visitField(
+      'visit-type',
+      'Type',
+      `<select id="visit-type" class="visit-control">` +
+        `<option value="stay" selected>Stay</option>` +
+        `<option value="transit">Passing through</option>` +
         `</select>`
-      ) +
-      `<div class="visit-field">` +
-        `<label class="visit-field-label" for="visit-comment">Comment (optional)</label>` +
-        `<input id="visit-comment" class="visit-control" type="text" maxlength="${VISIT_COMMENT_LIMIT}" autocomplete="off" aria-describedby="visit-comment-count">` +
-        `<p id="visit-comment-count" class="visit-comment-count">${commentCountLabel('')}</p>` +
-      `</div>` +
-      visitField(
-        'visit-url',
-        'Link to Photo Album',
-        `<input id="visit-url" class="visit-control" type="url" inputmode="url" autocomplete="url" placeholder="${placeholder}">`
-      ) +
+    ) +
+    `<div class="visit-field">` +
+    `<label class="visit-field-label" for="visit-comment">Comment (optional)</label>` +
+    `<input id="visit-comment" class="visit-control" type="text" maxlength="${VISIT_COMMENT_LIMIT}" autocomplete="off" aria-describedby="visit-comment-count">` +
+    `<p id="visit-comment-count" class="visit-comment-count">${commentCountLabel('')}</p>` +
+    `</div>` +
+    visitField(
+      'visit-url',
+      'Link to Photo Album',
+      `<input id="visit-url" class="visit-control" type="url" inputmode="url" autocomplete="url" placeholder="${placeholder}">`
+    ) +
     `</div>`
   );
 }
@@ -98,28 +87,26 @@ function visitFormFieldsHtml(urlPlaceholder) {
 function renderVisitRows(visits) {
   if (!visits || !visits.length) return '<p class="visit-empty">No visits yet.</p>';
 
-  return visits.map((visit) => {
-    const link = visit.url
-      ? `<a href="${visit.url}" target="_blank" rel="noopener noreferrer">Photos</a>`
-      : '';
-    const comment = visit.comment
-      ? `<span class="visit-comment">${escapeHtml(visit.comment)}</span>`
-      : '';
-    const typeClass = visit.type === 'transit' ? 'visit-type-transit' : 'visit-type-stay';
-    return (
-      `<div class="visit-row${visit.type === 'transit' ? ' visit-row-transit' : ''}">` +
+  return visits
+    .map((visit) => {
+      const link = visit.url ? `<a href="${visit.url}" target="_blank" rel="noopener noreferrer">Photos</a>` : '';
+      const comment = visit.comment ? `<span class="visit-comment">${escapeHtml(visit.comment)}</span>` : '';
+      const typeClass = visit.type === 'transit' ? 'visit-type-transit' : 'visit-type-stay';
+      return (
+        `<div class="visit-row${visit.type === 'transit' ? ' visit-row-transit' : ''}">` +
         `<div class="visit-row-main">` +
-          `<span class="visit-year">${escapeHtml(visit.year || '—')}</span>` +
-          `<span class="visit-range">${escapeHtml(formatRange(visit))}</span>` +
-          `<span class="visit-type ${typeClass}">${escapeHtml(visitTypeLabel(visit.type))}</span>` +
-          comment +
+        `<span class="visit-year">${escapeHtml(visit.year || '—')}</span>` +
+        `<span class="visit-range">${escapeHtml(formatRange(visit))}</span>` +
+        `<span class="visit-type ${typeClass}">${escapeHtml(visitTypeLabel(visit.type))}</span>` +
+        comment +
         `</div>` +
         `<div class="visit-row-actions">` +
-          link +
-          `<button type="button" data-action="edit" data-id="${escapeHtml(visit.id)}">Edit</button>` +
-          `<button type="button" data-action="delete" data-id="${escapeHtml(visit.id)}">Delete</button>` +
+        link +
+        `<button type="button" data-action="edit" data-id="${escapeHtml(visit.id)}">Edit</button>` +
+        `<button type="button" data-action="delete" data-id="${escapeHtml(visit.id)}">Delete</button>` +
         `</div>` +
-      `</div>`
-    );
-  }).join('');
+        `</div>`
+      );
+    })
+    .join('');
 }

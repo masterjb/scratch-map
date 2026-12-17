@@ -1,7 +1,10 @@
 import { validTypes } from './database.js';
 
 export function mapLabel(name) {
-  return String(name || '').split('-').map((word) => word ? word[0].toUpperCase() + word.slice(1) : word).join(' ');
+  return String(name || '')
+    .split('-')
+    .map((word) => (word ? word[0].toUpperCase() + word.slice(1) : word))
+    .join(' ');
 }
 
 export function resolveMapType(value) {

@@ -31,7 +31,7 @@
   display: block;
   margin: 0;
   color: var(--visit-text);
-  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  font-family: 'Lucida Grande', Helvetica, Arial, sans-serif;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
@@ -51,7 +51,7 @@
   border-radius: 4px;
   background-color: var(--visit-surface);
   color: var(--visit-text);
-  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  font-family: 'Lucida Grande', Helvetica, Arial, sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: 1.5;
@@ -175,7 +175,7 @@
 .visit-comment-count {
   margin: 0;
   color: var(--visit-muted, #3b3b38);
-  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  font-family: 'Lucida Grande', Helvetica, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.4;
   text-align: right;
@@ -197,7 +197,7 @@
   border-radius: 4px;
   background: var(--visit-surface);
   color: var(--visit-text);
-  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  font-family: 'Lucida Grande', Helvetica, Arial, sans-serif;
   font-size: 16px;
   line-height: 1.2;
   cursor: pointer;
@@ -217,7 +217,7 @@
   border-color: var(--visit-primary);
 }
 
-.visits-popup .visit-row-actions button[data-action="delete"] {
+.visits-popup .visit-row-actions button[data-action='delete'] {
   color: var(--visit-danger);
   border-color: var(--visit-danger);
   background: var(--visit-surface);
