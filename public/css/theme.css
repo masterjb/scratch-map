@@ -1,0 +1,144 @@
+/* Colour theme (docs/decisions/0001-dark-mode-theming.md).
+ *
+ * Every colour of the app is defined here once, as light-dark(<light>, <dark>). The page follows
+ * the system theme; the switch in the navbar pins one through html[data-theme]. Other stylesheets
+ * use only var(--...) references, which test/theme-colors.test.js enforces together with the
+ * WCAG contrast of the pairs that meet on screen. A new colour gets a token here with both
+ * variants. Dark variants are muted tones, not inverted light colours.
+ *
+ * Each token is declared twice: a plain light value in the first :root block (described there),
+ * and its light-dark() pair inside @supports below. Browsers without light-dark() (before
+ * Safari 17.5, Chrome 123, Firefox 120) skip the whole block and show the light theme, including
+ * light form controls, because color-scheme lives inside the block as well. The test keeps both
+ * light values equal.
+ */
+:root {
+  /* Page and text */
+  --color-page: #eaeaea; /* body background */
+  --color-text: #1f1e1e; /* body text */
+  --color-surface: #f1f1f1; /* open collapsible sections */
+  --color-surface-alt: #dddddd; /* every second table row */
+  --color-border: #dddddd; /* table cell borders */
+
+  /* Strong blocks with light text: collapsible section headers */
+  --color-strong: #737373;
+  --color-strong-hover: #555555; /* header hovered or open */
+  --color-on-strong: #ffffff;
+
+  /* Map tiles on the home page */
+  --color-tile: #6b6b6b;
+  --color-on-tile: #ffffff;
+
+  /* Navbar */
+  --color-navbar: #3b3b38;
+  --color-navbar-menu: #444444; /* opened mobile menu */
+  --color-on-navbar: #ffffff; /* links, logo, menu icon */
+  --color-navbar-focus: #ffd75e; /* keyboard focus ring in the navbar */
+  --color-overlay-hover: rgba(255, 255, 255, 0.1); /* hover over navbar links, both themes */
+
+  /* Accent: share button, pressed zoom button, chosen theme */
+  --color-accent: #cca11f;
+  --color-accent-border: #a8841a;
+  --color-on-accent: #1f1e1e;
+
+  /* Marks */
+  --color-transit-border: #7a756a; /* "passing through" badge */
+
+  /* Cards, popups and controls: timeline cards, visits popup, form fields */
+  --color-card: #ffffff; /* card and popup background */
+  --color-text-muted: #3b3b38; /* secondary text, hints, placeholders */
+  --color-control-border: #8a8478; /* borders of fields and buttons */
+  --color-divider: #e5e5e5; /* line between list rows */
+  --color-primary: #2f6b10; /* main action button */
+  --color-on-primary: #ffffff;
+  --color-danger: #9b2c1a; /* delete action and error text */
+  --color-danger-strong: #9b2c1a; /* filled destructive button (dialogs) */
+  --color-on-danger-strong: #ffffff;
+
+  /* Timeline and history */
+  --color-card-border: #d9d6cf; /* card, flag and toggle outlines */
+  --color-card-transit: #f7f6f3; /* card of a passing-through visit */
+  --color-highlight: #f3e6c0; /* tag and notice background */
+  --color-emphasis: #3b3b38; /* year badge, table header, chosen toggle */
+  --color-on-emphasis: #ffffff;
+  --color-bar: #3b3b38; /* rank bar */
+  --color-track: #e4e1da; /* rank bar track */
+  --color-field: #ffffff; /* date fields */
+  --color-on-field: #1f1e1e; /* text typed into a date field */
+
+  /* Map areas; scratched against land stays below 3:1 by design (upstream look, gold against grey) */
+  --map-land: #cca11f; /* not scratched: area and label box */
+  --map-scratched: #c2c2c2;
+  --map-hover: #8f8f8f;
+  --map-border: #ffffff; /* lines between areas and around label boxes */
+  --map-label-text: #1f1e1e; /* country code in a label box */
+  --map-label-connector: #b9b9b9; /* line from a label box to its area */
+
+  /* Map frame behind the SVG map */
+  --map-frame: #3b3b38;
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  :root {
+    color-scheme: light dark;
+    --color-page: light-dark(#eaeaea, #121314);
+    --color-text: light-dark(#1f1e1e, #e6e6e3);
+    --color-surface: light-dark(#f1f1f1, #1c1d1f);
+    --color-surface-alt: light-dark(#dddddd, #2a2b2e);
+    --color-border: light-dark(#dddddd, #3a3b3f);
+    --color-strong: light-dark(#737373, #2e3033);
+    --color-strong-hover: light-dark(#555555, #45474b);
+    --color-on-strong: light-dark(#ffffff, #f2f2f0);
+    --color-tile: light-dark(#6b6b6b, #3a3b3f);
+    --color-on-tile: light-dark(#ffffff, #f2f2f0);
+    --color-navbar: light-dark(#3b3b38, #1b1c1e);
+    --color-navbar-menu: light-dark(#444444, #232427);
+    --color-on-navbar: light-dark(#ffffff, #f2f2f0);
+    --color-navbar-focus: light-dark(#ffd75e, #ffd75e);
+    --color-accent: light-dark(#cca11f, #d4ad35);
+    --color-accent-border: light-dark(#a8841a, #b8922a);
+    --color-on-accent: light-dark(#1f1e1e, #1a1a1a);
+    --color-transit-border: light-dark(#7a756a, #8f897d);
+    --color-card: light-dark(#ffffff, #1e1f22);
+    --color-text-muted: light-dark(#3b3b38, #b5b5ae);
+    --color-control-border: light-dark(#8a8478, #7f8288);
+    --color-divider: light-dark(#e5e5e5, #2e3033);
+    --color-primary: light-dark(#2f6b10, #3a7a1c);
+    --color-on-primary: light-dark(#ffffff, #ffffff);
+    --color-danger: light-dark(#9b2c1a, #f0907c);
+    --color-danger-strong: light-dark(#9b2c1a, #b94a3a);
+    --color-on-danger-strong: light-dark(#ffffff, #ffffff);
+    --color-card-border: light-dark(#d9d6cf, #34363a);
+    --color-card-transit: light-dark(#f7f6f3, #26272a);
+    --color-highlight: light-dark(#f3e6c0, #4a3f1c);
+    --color-emphasis: light-dark(#3b3b38, #6a6d73);
+    --color-on-emphasis: light-dark(#ffffff, #f2f2f0);
+    --color-bar: light-dark(#3b3b38, #b5b5ae);
+    --color-track: light-dark(#e4e1da, #2a2b2e);
+    --color-field: light-dark(#ffffff, #1e1f22);
+    --color-on-field: light-dark(#1f1e1e, #e6e6e3);
+    --map-land: light-dark(#cca11f, #b8962e);
+    --map-scratched: light-dark(#c2c2c2, #82848a);
+    --map-hover: light-dark(#8f8f8f, #a6a8ad);
+    --map-border: light-dark(#ffffff, #222326);
+    --map-label-text: light-dark(#1f1e1e, #121314);
+    --map-label-connector: light-dark(#b9b9b9, #5a5c60);
+    --map-frame: light-dark(#3b3b38, #222326);
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  html[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  /* Print stays light. Same specificity as the pins above, so this rule must stay after them. */
+  @media print {
+    :root,
+    html[data-theme] {
+      color-scheme: light;
+    }
+  }
+}

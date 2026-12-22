@@ -1,10 +1,39 @@
+/* Every SweetAlert2 dialog and toast on the map page takes its colours from the theme tokens in
+ * theme.css. SweetAlert2 declares these variables on :root; declaring them on the popup element
+ * wins by inheritance whatever the load order, and covers the visits popups, the remove dialog,
+ * the toasts and the legacy popups in scratch.js alike. Never set button colours inline
+ * (confirmButtonColor and its siblings): inline styles beat these variables. */
+.swal2-popup {
+  --swal2-background: var(--color-card);
+  --swal2-color: var(--color-text);
+  --swal2-input-background: var(--color-card);
+  --swal2-input-border: 1px solid var(--color-control-border);
+  --swal2-input-focus-border: 1px solid var(--color-primary);
+  --swal2-validation-message-background: var(--color-surface-alt);
+  --swal2-validation-message-color: var(--color-text);
+  --swal2-confirm-button-background-color: var(--color-primary);
+  --swal2-confirm-button-color: var(--color-on-primary);
+  --swal2-deny-button-background-color: var(--color-danger-strong);
+  --swal2-deny-button-color: var(--color-on-danger-strong);
+  --swal2-cancel-button-background-color: var(--color-strong);
+  --swal2-cancel-button-color: var(--color-on-strong);
+}
+
+/* A dialog that confirms a destructive action (remove country) gets a red confirm button. Two
+ * classes, so this rule beats .swal2-popup on the same element regardless of order. */
+.swal2-popup.dialog-destructive {
+  --swal2-confirm-button-background-color: var(--color-danger-strong);
+  --swal2-confirm-button-color: var(--color-on-danger-strong);
+}
+
+/* Colours of the visits popup content are local aliases of the theme tokens in theme.css. */
 .visits-popup {
-  --visit-text: #1f1e1b;
-  --visit-muted: #3b3b38;
-  --visit-border: #8a8478;
-  --visit-surface: #ffffff;
-  --visit-danger: #9b2c1a;
-  --visit-primary: #2f6b10;
+  --visit-text: var(--color-text);
+  --visit-muted: var(--color-text-muted);
+  --visit-border: var(--color-control-border);
+  --visit-surface: var(--color-card);
+  --visit-danger: var(--color-danger);
+  --visit-primary: var(--color-primary);
 }
 
 .visits-popup-html {
@@ -31,7 +60,7 @@
   display: block;
   margin: 0;
   color: var(--visit-text);
-  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  font-family: 'Lucida Grande', Helvetica, Arial, sans-serif;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
@@ -51,22 +80,27 @@
   border-radius: 4px;
   background-color: var(--visit-surface);
   color: var(--visit-text);
-  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  font-family: 'Lucida Grande', Helvetica, Arial, sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: 1.5;
   text-align: left;
   appearance: none;
   -webkit-appearance: none;
-  color-scheme: light;
 }
 
 .visits-popup select.visit-control {
   padding-right: 40px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%231f1e1b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* Arrow drawn from two gradients so it takes the text token; an SVG data URI would hold a
+   * fixed colour and vanish on the dark field. */
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--visit-text) 50%),
+    linear-gradient(135deg, var(--visit-text) 50%, transparent 50%);
   background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 16px 16px;
+  background-position:
+    right 18px center,
+    right 13px center;
+  background-size: 5px 5px;
 }
 
 .visits-popup .visit-control::-webkit-date-and-time-value {
@@ -107,7 +141,7 @@
   min-height: 44px;
   font-size: 16px;
   font-weight: 700;
-  color: var(--visit-text, #1f1e1b);
+  color: var(--visit-text);
 }
 
 .visit-scratched input {
@@ -118,7 +152,7 @@
 
 .visit-hint {
   margin: 4px 0 12px;
-  color: var(--visit-muted, #3b3b38);
+  color: var(--visit-muted);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -136,7 +170,7 @@
   align-items: center;
   flex-wrap: wrap;
   padding: 8px 0;
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .visit-row-main {
@@ -151,7 +185,7 @@
 }
 
 .visit-range {
-  color: #444;
+  color: var(--color-text-muted);
 }
 
 .visit-type {
@@ -163,19 +197,19 @@
 
 .visit-type-transit {
   padding: 1px 6px;
-  border: 1px dashed #8a8478;
+  border: 1px dashed var(--color-transit-border);
   border-radius: 999px;
 }
 
 .visit-comment {
-  color: #333;
+  color: var(--color-text-muted);
   font-size: 13px;
 }
 
 .visit-comment-count {
   margin: 0;
-  color: var(--visit-muted, #3b3b38);
-  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  color: var(--visit-muted);
+  font-family: 'Lucida Grande', Helvetica, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.4;
   text-align: right;
@@ -197,7 +231,7 @@
   border-radius: 4px;
   background: var(--visit-surface);
   color: var(--visit-text);
-  font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
+  font-family: 'Lucida Grande', Helvetica, Arial, sans-serif;
   font-size: 16px;
   line-height: 1.2;
   cursor: pointer;
@@ -213,11 +247,11 @@
 .visits-popup .visit-add,
 .visits-popup #visit-save {
   background: var(--visit-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   border-color: var(--visit-primary);
 }
 
-.visits-popup .visit-row-actions button[data-action="delete"] {
+.visits-popup .visit-row-actions button[data-action='delete'] {
   color: var(--visit-danger);
   border-color: var(--visit-danger);
   background: var(--visit-surface);
@@ -235,7 +269,7 @@
 }
 
 .visit-message {
-  color: var(--visit-danger, #9b2c1a);
+  color: var(--visit-danger);
   min-height: 1.5em;
   margin-top: 8px;
   font-size: 14px;
@@ -244,7 +278,7 @@
 }
 
 .visit-empty {
-  color: var(--visit-muted, #3b3b38);
+  color: var(--visit-muted);
   margin: 8px 0;
   font-size: 14px;
   line-height: 1.5;

@@ -44,7 +44,8 @@ export function listBackups(dbFile) {
   const dir = path.dirname(dbFile);
   const base = `${path.basename(dbFile)}.bak-`;
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir)
+  return fs
+    .readdirSync(dir)
     .filter((name) => name.startsWith(base))
     .map((name) => path.join(dir, name))
     .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);

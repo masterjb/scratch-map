@@ -32,15 +32,11 @@ function book() {
     },
     {
       code: 'DE',
-      visits: [
-        { id: 'de-2018', year: '2018', start: '', end: '', url: '' }
-      ]
+      visits: [{ id: 'de-2018', year: '2018', start: '', end: '', url: '' }]
     },
     {
       code: 'NL',
-      visits: [
-        { id: 'nl', year: '2020', start: '2020-07-03', end: '2020-07-03', url: '' }
-      ]
+      visits: [{ id: 'nl', year: '2020', start: '2020-07-03', end: '2020-07-03', url: '' }]
     }
   ];
 }
@@ -76,7 +72,10 @@ describe('resolvePeriod', () => {
 
   test('rejects a bad date, a reversed range, and an unknown preset', () => {
     assert.equal(resolvePeriod({ from: '2019-02-31' }, today).message, 'Invalid from date');
-    assert.equal(resolvePeriod({ from: '2020-06-01', to: '2020-01-01' }, today).message, 'From date must be on or before the to date');
+    assert.equal(
+      resolvePeriod({ from: '2020-06-01', to: '2020-01-01' }, today).message,
+      'From date must be on or before the to date'
+    );
     assert.equal(resolvePeriod({ years: '28' }, today).message, 'Invalid year preset');
     assert.equal(resolvePeriod({ to: 'yesterday' }, today).message, 'Invalid to date');
   });
@@ -93,33 +92,53 @@ describe('buildHistory', () => {
     assert.equal(spain.toLabel, '2020-01-09');
     assert.equal(spain.daysLabel, '21');
     assert.match(spain.note, /Starts before/);
-    assert.equal(history.rows.find((row) => row.id === 'fr-jun'), undefined);
+    assert.equal(
+      history.rows.find((row) => row.id === 'fr-jun'),
+      undefined
+    );
     assert.equal(history.rows.find((row) => row.id === 'nl').daysLabel, '1');
 
     const year = buildHistory(book(), names, { from: '2019-06-01', to: '2019-06-30' }, 'oldest');
-    assert.deepEqual(year.rows.map((row) => row.id), ['fr-jun', 'fr-plain']);
+    assert.deepEqual(
+      year.rows.map((row) => row.id),
+      ['fr-jun', 'fr-plain']
+    );
     assert.equal(year.undatedCount, 1);
     assert.equal(year.rows[1].fromLabel, '2019 (no exact dates)');
     assert.equal(year.rows[1].yearLabel, '2019');
 
     const thailand = buildHistory(book(), names, { from: '2018-06-01', to: '2018-06-30' }, 'oldest');
-    assert.deepEqual(thailand.rows.map((row) => row.id), ['de-2018']);
+    assert.deepEqual(
+      thailand.rows.map((row) => row.id),
+      ['de-2018']
+    );
     assert.equal(thailand.rows[0].fromLabel, '2018 (no exact dates)');
     assert.equal(buildHistory(book(), names, { from: '2017-01-01', to: '2017-12-31' }, 'oldest').rows.length, 0);
-    const wideYear = buildHistory([{ code: 'TH', visits: [{ id: 'th', year: '20180', start: '', end: '', url: '' }] }], { TH: 'Thailand' }, { from: '2018-01-01', to: '2018-12-31' }, 'oldest');
+    const wideYear = buildHistory(
+      [{ code: 'TH', visits: [{ id: 'th', year: '20180', start: '', end: '', url: '' }] }],
+      { TH: 'Thailand' },
+      { from: '2018-01-01', to: '2018-12-31' },
+      'oldest'
+    );
     assert.equal(wideYear.rows.length, 0);
     assert.equal(year.countries.map((country) => country.name).join(', '), 'France');
   });
 
   test('uses the boundary day and orders countries by the first visit', () => {
     const inside = buildHistory(book(), names, { from: '2016-08-14', to: '2016-08-14' }, 'newest');
-    assert.deepEqual(inside.rows.map((row) => row.id), ['es-aug']);
+    assert.deepEqual(
+      inside.rows.map((row) => row.id),
+      ['es-aug']
+    );
 
     const before = buildHistory(book(), names, { from: '2016-08-15', to: '2016-08-20' }, 'oldest');
     assert.equal(before.rows.length, 0);
 
     const span = buildHistory(book(), names, { from: '2018-01-01', to: '2019-12-31' }, 'newest');
-    assert.deepEqual(span.countries.map((country) => country.code), ['DE', 'FR', 'ES']);
+    assert.deepEqual(
+      span.countries.map((country) => country.code),
+      ['DE', 'FR', 'ES']
+    );
     assert.ok(span.rows[0].start >= span.rows.at(-1).start || span.rows[0].undated || span.rows.at(-1).undated);
   });
 });
@@ -128,8 +147,8 @@ describe('historyPlainText', () => {
   test('pads columns to the longest cell, including a long name and an undated row', () => {
     const congo = 'Democratic Republic of the Congo';
     const emirates = 'United Arab Emirates';
-    const ivory = 'Côte d\'Ivoire';
-    const surrogate = `WXYZ${String.fromCodePoint(0x1F1E6, 0x1F1EA)}`;
+    const ivory = "Côte d'Ivoire";
+    const surrogate = `WXYZ${String.fromCodePoint(0x1f1e6, 0x1f1ea)}`;
     assert.equal(Array.from(surrogate).length, 6);
     assert.equal(surrogate.length, 8);
 
@@ -153,10 +172,9 @@ describe('historyPlainText', () => {
       [ivory, '2020', '2020-02-01', '2020-02-01', '1', 'Stay', ''],
       [surrogate, '2021', '2021-06-01', '2021-06-03', '3', 'Stay', '']
     ];
-    const widths = header.map((cell, index) => Math.max(
-      Array.from(cell).length,
-      ...body.map((row) => Array.from(String(row[index])).length)
-    ));
+    const widths = header.map((cell, index) =>
+      Math.max(Array.from(cell).length, ...body.map((row) => Array.from(String(row[index])).length))
+    );
     assert.equal(widths[0], Array.from(congo).length);
     assert.ok(widths[0] > Array.from(emirates).length);
 
@@ -170,10 +188,11 @@ describe('historyPlainText', () => {
       const points = Array.from(line);
       header.forEach((cell, index) => {
         const slice = points.slice(starts[index], starts[index] + widths[index]).join('');
-        const raw = index === header.length - 1
-          ? points.slice(starts[index]).join('')
-          : slice;
-        assert.equal(raw.trimEnd(), index === 0 ? lineStartsWithName(line, body, cell) : expectCell(line, body, index, cell));
+        const raw = index === header.length - 1 ? points.slice(starts[index]).join('') : slice;
+        assert.equal(
+          raw.trimEnd(),
+          index === 0 ? lineStartsWithName(line, body, cell) : expectCell(line, body, index, cell)
+        );
       });
     }
 
@@ -206,10 +225,20 @@ describe('historyToCsv', () => {
     const withYear = historyToCsv(buildHistory(book(), names, { from: '2018-01-01', to: '2018-12-31' }, 'oldest').rows);
     assert.match(withYear, /Germany,DE,2018,,,,Stay,,2018 \(no exact dates\)/);
 
-    const excel = historyToCsv([
-      { name: '=HYPERLINK("http://evil")', code: 'FR', yearLabel: '2019', start: '2019-01-01', end: '2019-01-02', note: '+cmd' }
-    ], { separator: ';', bom: true });
-    assert.equal(excel.charCodeAt(0), 0xFEFF);
+    const excel = historyToCsv(
+      [
+        {
+          name: '=HYPERLINK("http://evil")',
+          code: 'FR',
+          yearLabel: '2019',
+          start: '2019-01-01',
+          end: '2019-01-02',
+          note: '+cmd'
+        }
+      ],
+      { separator: ';', bom: true }
+    );
+    assert.equal(excel.charCodeAt(0), 0xfeff);
     assert.match(excel, /"'=HYPERLINK\(""http:\/\/evil""\)"/);
     assert.match(excel, /FR;2019;2019-01-01;2019-01-02;2;Stay;;'\+cmd/);
   });
@@ -274,7 +303,7 @@ test('history page and csv export', async () => {
     assert.equal(badMap.status, 422);
     const excel = await fetch(`${app.base}/history.csv?sep=;&from=2019-01-01&to=2019-12-31`);
     const bytes = new Uint8Array(await excel.arrayBuffer());
-    assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF]);
+    assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
     const excelBody = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
     assert.match(excelBody, /Country;Code;Year;From;To;Days;Type;Comment;Note/);
     assert.match(html, /CSV for Excel/);
@@ -303,32 +332,36 @@ test('plain text shortens a long comment and csv keeps the full text', () => {
     period: { from: '2019-01-01', to: '2019-12-31' },
     countries: [{ name: 'Luxembourg' }],
     undatedCount: 0,
-    rows: [{
-      name: 'Luxembourg',
-      yearLabel: '2019',
-      fromLabel: '2019-06-01',
-      toLabel: '2019-06-01',
-      daysLabel: '1',
-      type: 'transit',
-      typeLabel: 'Passing through',
-      comment
-    }]
+    rows: [
+      {
+        name: 'Luxembourg',
+        yearLabel: '2019',
+        fromLabel: '2019-06-01',
+        toLabel: '2019-06-01',
+        daysLabel: '1',
+        type: 'transit',
+        typeLabel: 'Passing through',
+        comment
+      }
+    ]
   });
   assert.match(text, /Passing through/);
   assert.match(text, /x{39}…/);
   assert.doesNotMatch(text, /tail/);
 
-  const csv = historyToCsv([{
-    name: 'Luxembourg',
-    code: 'LU',
-    yearLabel: '2019',
-    start: '2019-06-01',
-    end: '2019-06-01',
-    undated: false,
-    typeLabel: 'Passing through',
-    comment: '=1+1, "hi"',
-    note: ''
-  }]);
+  const csv = historyToCsv([
+    {
+      name: 'Luxembourg',
+      code: 'LU',
+      yearLabel: '2019',
+      start: '2019-06-01',
+      end: '2019-06-01',
+      undated: false,
+      typeLabel: 'Passing through',
+      comment: '=1+1, "hi"',
+      note: ''
+    }
+  ]);
   assert.match(csv, /Passing through,"'=1\+1, ""hi"""/);
 });
 

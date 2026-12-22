@@ -101,17 +101,21 @@ export function historyToCsv(rows, options = {}) {
   const header = ['Country', 'Code', 'Year', 'From', 'To', 'Days', 'Type', 'Comment', 'Note'];
   const lines = [header.map((cell) => csvCell(cell, separator)).join(separator)];
   for (const row of rows) {
-    lines.push([
-      row.name,
-      row.code,
-      row.yearLabel && row.yearLabel !== '—' ? row.yearLabel : (row.year || ''),
-      row.undated ? '' : row.start,
-      row.undated ? '' : (row.end || row.start),
-      row.undated ? '' : String(visitDurationDays(row) ?? ''),
-      rowTypeLabel(row),
-      row.comment || '',
-      row.note || ''
-    ].map((cell) => csvCell(cell, separator)).join(separator));
+    lines.push(
+      [
+        row.name,
+        row.code,
+        row.yearLabel && row.yearLabel !== '—' ? row.yearLabel : row.year || '',
+        row.undated ? '' : row.start,
+        row.undated ? '' : row.end || row.start,
+        row.undated ? '' : String(visitDurationDays(row) ?? ''),
+        rowTypeLabel(row),
+        row.comment || '',
+        row.note || ''
+      ]
+        .map((cell) => csvCell(cell, separator))
+        .join(separator)
+    );
   }
   const bom = options.bom ? '\uFEFF' : '';
   return `${bom}${lines.join('\r\n')}\r\n`;
@@ -150,10 +154,16 @@ function alignedTable(header, data) {
     for (const row of data) width = Math.max(width, codePointLength(row[index]));
     return width;
   });
-  return [header, ...data].map((cells) => cells.map((cell, index) => {
-    if (index === cells.length - 1) return String(cell ?? '');
-    return padCodePoints(cell, widths[index]);
-  }).join(PLAIN_TEXT_GAP)).join('\n');
+  return [header, ...data]
+    .map((cells) =>
+      cells
+        .map((cell, index) => {
+          if (index === cells.length - 1) return String(cell ?? '');
+          return padCodePoints(cell, widths[index]);
+        })
+        .join(PLAIN_TEXT_GAP)
+    )
+    .join('\n');
 }
 
 function padCodePoints(value, width) {

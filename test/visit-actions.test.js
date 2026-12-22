@@ -7,14 +7,17 @@ function loadActions() {
   const code = readFileSync(new URL('../public/js/visit-actions.js', import.meta.url), 'utf8');
   const context = { globalThis: {} };
   context.globalThis = context;
-  vm.runInNewContext(`${code}
+  vm.runInNewContext(
+    `${code}
     globalThis.initialScratchPlan = initialScratchPlan;
     globalThis.visitTypeLabel = visitTypeLabel;
     globalThis.commentCountLabel = commentCountLabel;
     globalThis.visitFormFieldsHtml = visitFormFieldsHtml;
     globalThis.renderVisitRows = renderVisitRows;
     globalThis.escapeHtml = escapeHtml;
-  `, context);
+  `,
+    context
+  );
   return context;
 }
 
@@ -57,7 +60,10 @@ test('the visit form defaults to Stay and counts comment characters', () => {
 
 test('visit controls share one box in the popup stylesheet', () => {
   const css = readFileSync(new URL('../public/css/visits.css', import.meta.url), 'utf8');
-  const control = css.slice(css.indexOf('.visits-popup .visit-control {'), css.indexOf('.visits-popup select.visit-control'));
+  const control = css.slice(
+    css.indexOf('.visits-popup .visit-control {'),
+    css.indexOf('.visits-popup select.visit-control')
+  );
   assert.match(control, /box-sizing: border-box/);
   assert.match(control, /width: 100%/);
   assert.match(control, /height: 44px/);

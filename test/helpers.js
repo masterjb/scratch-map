@@ -9,7 +9,7 @@ import { once } from 'node:events';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export async function startApp({ db, dir: existingDir } = {}) {
-  const dir = existingDir || await mkdtemp(path.join(tmpdir(), 'scratch-map-'));
+  const dir = existingDir || (await mkdtemp(path.join(tmpdir(), 'scratch-map-')));
   if (db !== undefined) {
     await writeFile(path.join(dir, 'db.json'), typeof db === 'string' ? db : JSON.stringify(db));
   }
@@ -29,8 +29,12 @@ export async function startApp({ db, dir: existingDir } = {}) {
   });
 
   let log = '';
-  child.stdout.on('data', (chunk) => { log += chunk; });
-  child.stderr.on('data', (chunk) => { log += chunk; });
+  child.stdout.on('data', (chunk) => {
+    log += chunk;
+  });
+  child.stderr.on('data', (chunk) => {
+    log += chunk;
+  });
 
   const base = `http://127.0.0.1:${port}`;
   const deadline = Date.now() + 15000;
@@ -91,7 +95,7 @@ function freePort() {
     const server = net.createServer();
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address();
-      server.close((error) => error ? reject(error) : resolve(port));
+      server.close((error) => (error ? reject(error) : resolve(port)));
     });
     server.on('error', reject);
   });

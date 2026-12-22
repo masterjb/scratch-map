@@ -65,7 +65,8 @@ export const getHistoryCsv = (req, res) => {
 
   const order = req.query.order === 'newest' ? 'newest' : 'oldest';
   const report = reportFor(selected.map, resolved, order);
-  res.status(200)
+  res
+    .status(200)
     .type('text/csv; charset=utf-8')
     .set('Content-Disposition', `attachment; filename="${csvFilename(resolved)}"`)
     .send(historyToCsv(report.rows, { separator: semicolon ? ';' : ',', bom: semicolon }));

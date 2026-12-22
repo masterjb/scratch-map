@@ -1,0 +1,30 @@
+# Prettier formats only the fork's own code. Upstream files (ad3m3r5/scratch-map), vendored
+# libraries, maps, views and docs keep their style, so upstream merges stay small. The rule:
+# ignore every file, keep folders visible, then list the fork's files. A new fork-only .js or
+# .css file is added here; upstream files stay out (they match the UPSTREAM_FILES list in
+# eslint.config.js). See docs/FORK.md.
+/**
+!/**/
+!/eslint.config.js
+!/scripts/**/*.js
+!/test/**/*.js
+!/controllers/history.js
+!/controllers/visits.js
+!/utils/backup.js
+!/utils/days.js
+!/utils/flags.js
+!/utils/history.js
+!/utils/maps.js
+!/utils/timeline.js
+!/utils/visits.js
+!/utils/visits-compat.js
+!/utils/visits-migrate.js
+!/public/js/history-copy.js
+!/public/js/theme-init.js
+!/public/js/theme-switch.js
+!/public/js/visit-actions.js
+!/public/js/visits-popup.js
+!/public/css/history.css
+!/public/css/theme.css
+!/public/css/timeline.css
+!/public/css/visits.css

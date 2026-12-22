@@ -22,6 +22,11 @@ div.navbar-container
           a(href='/map/canada') Canada
         li
           a(href='/map/japan') Japan
+        li.theme-switch(hidden)
+          div(role='group' aria-label='Color scheme')
+            button(type='button' data-theme-choice='auto' aria-pressed='false') Auto
+            button(type='button' data-theme-choice='light' aria-pressed='false') Light
+            button(type='button' data-theme-choice='dark' aria-pressed='false') Dark
 
       button.nav-toggle
         span
@@ -44,3 +49,5 @@ div.navbar-container
         navToggle.click();
       }
     }
+
+  script(src='/js/theme-switch.js')

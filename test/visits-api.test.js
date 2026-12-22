@@ -6,7 +6,7 @@ import { readDb, startApp } from './helpers.js';
 async function postVisit(base, type, code, body) {
   const response = await fetch(`${base}/api/visits/${type}/${code}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body)
   });
   return { status: response.status, body: await response.json() };
@@ -67,7 +67,10 @@ test('adds, lists, edits, and deletes several visits in one year', async () => {
     const listedBody = await listed.json();
     assert.equal(listed.status, 200);
     assert.equal(listedBody.visits.length, 3);
-    assert.deepEqual(listedBody.visits.map((visit) => visit.start), ['2019-01-05', '2019-06-01', '']);
+    assert.deepEqual(
+      listedBody.visits.map((visit) => visit.start),
+      ['2019-01-05', '2019-06-01', '']
+    );
 
     const june = listedBody.visits.find((visit) => visit.start === '2019-06-01');
     const edited = await fetch(`${app.base}/api/visits/world/FR/${june.id}`, {
@@ -175,7 +178,10 @@ test('deleting the last visit unscratches the country', async () => {
     const body = await removed.json();
     assert.equal(body.removed, true);
     assert.equal(body.entry, null);
-    assert.equal(body.scratched.find((entry) => entry.code === 'FR'), undefined);
+    assert.equal(
+      body.scratched.find((entry) => entry.code === 'FR'),
+      undefined
+    );
 
     const map = await fetch(`${app.base}/map/world`);
     const html = await map.text();
