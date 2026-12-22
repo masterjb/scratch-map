@@ -13,19 +13,26 @@ const read = (file) => readFileSync(path.join(root, file), 'utf8');
 
 const THEME_FILE = 'public/css/theme.css';
 
-// Files already converted to tokens. The theme work converts the remaining stylesheets and views
-// one by one; each converted file is added here so it cannot slide back.
-const GUARDED_FILES = [
-  'public/css/style.css',
-  'views/layout.pug',
-  'views/includes/navbar.pug',
-  'public/js/theme-init.js',
-  'public/js/theme-switch.js',
-  'public/css/map.css',
-  'public/css/visits.css',
-  'public/css/timeline.css',
-  'public/css/history.css'
-];
+// Every project file that can hold a colour: .css, .js and .pug under public/ and views/, found by
+// walking the folders, so a new file is guarded without anyone remembering to list it. Excluded:
+// theme.css (the one place colours live) and vendored builds (`*.min.*`: SweetAlert2,
+// svg-pan-zoom-container, validator), which are not ours and are updated by replacing them.
+export function projectFiles() {
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const file = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(file);
+      else if (/\.(css|js|pug)$/.test(entry.name) && !entry.name.includes('.min.') && file !== THEME_FILE)
+        files.push(file);
+    }
+  };
+  walk('public');
+  walk('views');
+  return files.sort();
+}
+
+const GUARDED_FILES = projectFiles();
 
 // Properties whose value is a colour. Named colours are only looked for here, so words such as
 // `white-space` or `inherit` elsewhere are not mistaken for colours.
@@ -383,12 +390,30 @@ test('no dialog sets an inline button colour', () => {
   assert.deepEqual(hits, []);
 });
 
-test('no guarded file holds a literal colour', () => {
+test('the guard finds every project file', () => {
+  for (const file of [
+    'public/css/style.css',
+    'public/css/visits.css',
+    'public/js/scratch.js',
+    'public/js/visits-popup.js',
+    'public/js/svg_controls.js',
+    'views/view.pug',
+    'views/includes/navbar.pug'
+  ]) {
+    assert.ok(GUARDED_FILES.includes(file), file);
+  }
+  assert.deepEqual(
+    GUARDED_FILES.filter((file) => file.includes('.min.') || file === THEME_FILE),
+    []
+  );
+});
+
+test('no project file holds a literal colour', () => {
   const hits = GUARDED_FILES.flatMap((file) => literalColors(read(file)).map((hit) => `${file}:${hit}`));
   assert.deepEqual(hits, []);
 });
 
-test('every colour token a guarded file uses is defined in theme.css', () => {
+test('every colour token a project file uses is defined in theme.css', () => {
   const defined = definedTokens(read(THEME_FILE));
   assert.deepEqual(undefinedTokens('a { color: var(--color-txt); }', defined), ['--color-txt']);
   const missing = GUARDED_FILES.flatMap((file) =>

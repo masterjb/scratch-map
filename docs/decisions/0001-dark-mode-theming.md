@@ -59,5 +59,11 @@ and tests that keep the rules from eroding.
 - A new colour is added to `theme.css` with both variants; using a literal colour elsewhere turns
   the colour test red.
 - Changing a colour that breaks readability turns the contrast test red.
+- The colour test finds its files by walking `public/` and `views/` (every `.css`, `.js` and
+  `.pug` except `theme.css` and vendored `*.min.*` builds), so a new file is guarded without a list
+  to keep up to date.
+- SweetAlert2 dialogs and toasts are themed through their `--swal2-*` variables on `.swal2-popup`
+  in `public/css/visits.css`; inline button colour options are not used, because inline styles
+  beat the variables.
 - The upstream Docker Hub pull request workflow (`[pr] Build`) is disabled in this fork's Actions
   settings (not edited), as `docs/FORK.md` describes.
