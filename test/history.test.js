@@ -396,3 +396,47 @@ test('history lists a drive-through with its type and comment', async () => {
     await app.cleanup();
   }
 });
+
+describe('home country in the history', () => {
+  const entries = [
+    { code: 'DE', visits: [{ id: 'de', year: '2020', start: '2020-03-01', end: '2020-03-05', url: '' }] },
+    {
+      code: 'AT',
+      visits: [{ id: 'at', year: '2020', start: '2020-03-06', end: '2020-03-06', type: 'transit', url: '' }]
+    },
+    { code: 'FR', visits: [{ id: 'fr', year: '2020', start: '2020-04-01', end: '2020-04-03', url: '' }] }
+  ];
+  const names = { DE: 'Germany', AT: 'Austria', FR: 'France' };
+  const period = { from: '2020-01-01', to: '2020-12-31' };
+
+  test('home rows stay and are marked in csv and plain text', () => {
+    const report = buildHistory(entries, names, period, 'oldest', { home: 'DE' });
+    assert.deepEqual(
+      report.rows.map((row) => row.code),
+      ['DE', 'AT', 'FR']
+    );
+    assert.equal(report.rows[0].home, true);
+    assert.equal(report.rows[0].typeLabel, 'Stay');
+    assert.deepEqual(report.countries[0], { code: 'DE', name: 'Germany', home: true });
+
+    const csv = historyToCsv(report.rows).split('\r\n');
+    assert.match(csv[1], /^Germany,DE,2020,2020-03-01,2020-03-05,5,Stay \(home country\),,$/);
+    assert.match(csv[3], /^France,FR,2020,2020-04-01,2020-04-03,3,Stay,,$/);
+
+    const plain = historyPlainText({ period, ...report });
+    assert.match(plain, /Countries, in order of first visit: Germany \(home country\), Austria, France/);
+    assert.match(plain, /Stay \(home country\)/);
+
+    const transitHome = buildHistory(entries, names, period, 'oldest', { home: 'AT' });
+    assert.match(historyToCsv(transitHome.rows), /Austria,AT,.*,Passing through \(home country\),/);
+  });
+
+  test('no home country changes nothing', () => {
+    const plain = buildHistory(entries, names, period, 'oldest');
+    assert.deepEqual(buildHistory(entries, names, period, 'oldest', { home: '' }), plain);
+    assert.ok(plain.rows.every((row) => !('home' in row)));
+    assert.ok(plain.countries.every((country) => !('home' in country)));
+    assert.doesNotMatch(historyToCsv(plain.rows), /home country/);
+    assert.doesNotMatch(historyPlainText({ period, ...plain }), /home country/);
+  });
+});

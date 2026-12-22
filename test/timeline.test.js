@@ -428,3 +428,48 @@ test('timeline shows a drive-through and leaves it out of the day totals', async
     await app.cleanup();
   }
 });
+
+describe('home country', () => {
+  const entries = [
+    { code: 'DE', visits: [{ id: 'de', year: '2019', start: '2019-06-01', end: '2019-06-10', url: '' }] },
+    { code: 'FR', visits: [{ id: 'fr', year: '2019', start: '2019-06-05', end: '2019-06-07', url: '' }] },
+    { code: 'AT', visits: [{ id: 'at', year: '2019', start: '2019-06-04', end: '2019-06-04', type: 'transit' }] }
+  ];
+  const names = { DE: 'Germany', FR: 'France', AT: 'Austria' };
+  const visits = (options) => buildTimeline(entries, names, 'newest', options).flatMap((group) => group.visits);
+
+  test('totals and ranking leave the home country out', () => {
+    const flat = visits({ home: 'DE' });
+    const stats = timelineStats(flat, { home: 'DE' });
+    assert.equal(stats.countries, 2);
+    assert.equal(stats.visits, 2);
+    // The DE stay overlaps the FR stay; FR keeps its own 3 days.
+    assert.equal(stats.days, 3);
+    assert.equal(stats.longestDays, 3);
+    assert.match(stats.longestLabel, /^France/);
+
+    const ranking = rankCountries(flat, { home: 'DE' });
+    assert.deepEqual(
+      ranking.map((row) => row.code),
+      ['FR', 'AT']
+    );
+    assert.equal(ranking[0].days, 3);
+    assert.equal(ranking[0].share, 100);
+  });
+
+  test('timeline visits of the home country are marked', () => {
+    const flat = visits({ home: 'DE' });
+    assert.equal(flat.find((visit) => visit.code === 'DE').home, true);
+    assert.equal(flat.find((visit) => visit.code === 'FR').home, false);
+  });
+
+  test('no home country changes nothing', () => {
+    const plain = visits();
+    assert.deepEqual(visits({ home: '' }), plain);
+    assert.ok(plain.every((visit) => !('home' in visit)));
+    assert.deepEqual(timelineStats(plain, { home: '' }), timelineStats(plain));
+    assert.deepEqual(rankCountries(plain, { home: '' }), rankCountries(plain));
+    assert.equal(timelineStats(plain).days, 10);
+    assert.equal(rankCountries(plain)[0].code, 'DE');
+  });
+});

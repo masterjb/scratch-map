@@ -49,9 +49,11 @@ export function resolvePeriod(query, today) {
   };
 }
 
-export function buildHistory(entries, names, period, order = 'oldest') {
+// The home country stays in the history (a form may ask for it); its rows and
+// its entry in `countries` carry `home: true` when a home country is set.
+export function buildHistory(entries, names, period, order = 'oldest', { home = '' } = {}) {
   const direction = order === 'newest' ? 'newest' : 'oldest';
-  const flat = buildTimeline(entries, names, 'oldest').flatMap((group) => group.visits);
+  const flat = buildTimeline(entries, names, 'oldest', { home }).flatMap((group) => group.visits);
   const rows = [];
 
   for (const visit of flat) {
@@ -85,7 +87,9 @@ export function buildHistory(entries, names, period, order = 'oldest') {
   for (const row of orderVisits(rows, 'oldest')) {
     if (seen.has(row.code)) continue;
     seen.add(row.code);
-    countries.push({ code: row.code, name: row.name });
+    countries.push(
+      home ? { code: row.code, name: row.name, home: row.code === home } : { code: row.code, name: row.name }
+    );
   }
 
   return {
@@ -127,7 +131,7 @@ export function historyPlainText({ period, countries, undatedCount, rows }) {
   const lines = [
     `Travel history ${period.from} to ${period.to}`,
     `${countries.length === 1 ? '1 country' : `${countries.length} countries`}, ${rows.length === 1 ? '1 visit' : `${rows.length} visits`}`,
-    `Countries, in order of first visit: ${countries.map((country) => country.name).join(', ') || 'none'}`,
+    `Countries, in order of first visit: ${countries.map(countryLabel).join(', ') || 'none'}`,
     undatedCount
       ? `${undatedCount === 1 ? '1 undated visit' : `${undatedCount} undated visits`}. Complete the dates before using this on a form.`
       : 'No undated visits.',
@@ -232,9 +236,15 @@ function shiftYears(iso, delta) {
   return `${String(year).padStart(4, '0')}-${String(parsed.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+// CSV and plain text have no tags, so the home mark goes into the type text.
+// The HTML table shows a tag instead and uses row.typeLabel directly.
 function rowTypeLabel(row) {
-  if (row && row.typeLabel) return row.typeLabel;
-  return row && row.type === 'transit' ? 'Passing through' : 'Stay';
+  const label = row && row.typeLabel ? row.typeLabel : row && row.type === 'transit' ? 'Passing through' : 'Stay';
+  return row && row.home ? `${label} (home country)` : label;
+}
+
+export function countryLabel(country) {
+  return country.home ? `${country.name} (home country)` : country.name;
 }
 
 // Plain text keeps the columns aligned. The CSV and the HTML table keep

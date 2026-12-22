@@ -53,7 +53,9 @@ export function orderVisits(visits, order = 'newest') {
   return ordered;
 }
 
-export function buildTimeline(entries, names = {}, order = 'newest') {
+// With a home country, each visit gets `home` (true for that country). Without
+// one the visit objects stay exactly as they were, key for key.
+export function buildTimeline(entries, names = {}, order = 'newest', { home = '' } = {}) {
   const direction = order === 'oldest' ? 'oldest' : 'newest';
   const flat = [];
 
@@ -92,7 +94,8 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
         crosses: Boolean(visit.start && endYear && endYear !== visit.start.slice(0, 4)),
         endYear,
         rangeLabel: formatDateRange(visit),
-        durationLabel: transit ? '' : formatDuration(days)
+        durationLabel: transit ? '' : formatDuration(days),
+        ...(home ? { home: entry.code === home } : {})
       });
     }
   }
@@ -118,13 +121,15 @@ export function buildTimeline(entries, names = {}, order = 'newest') {
 // stays, so two overlapping trips do not count the same day twice.
 // Passing through is still a visit and still marks the country, and it
 // adds no days and cannot be the longest trip. A tie for the longest
-// stay goes to the earlier start date.
-export function timelineStats(visits) {
+// stay goes to the earlier start date. Visits in the home country are not
+// travel: they add no country, visit, day or longest trip (docs/VISITS.md).
+export function timelineStats(allVisits, { home = '' } = {}) {
+  const visits = withoutHome(allVisits, home);
   const countries = new Set();
   const ranges = [];
   let longest = null;
 
-  for (const visit of visits || []) {
+  for (const visit of visits) {
     if (visit && visit.code) countries.add(visit.code);
     if (isTransit(visit)) continue;
     const count = visitDayCount(visit);
@@ -142,11 +147,17 @@ export function timelineStats(visits) {
 
   return {
     countries: countries.size,
-    visits: (visits || []).length,
+    visits: visits.length,
     days: mergedInclusiveDays(ranges),
     longestDays: longest ? longest.days : 0,
     longestLabel: longest ? longest.label : ''
   };
+}
+
+function withoutHome(visits, home) {
+  const list = visits || [];
+  if (!home) return list;
+  return list.filter((visit) => !visit || visit.code !== home);
 }
 
 function visitDayCount(visit) {
@@ -158,11 +169,11 @@ function visitDayCount(visit) {
 // One row per country, most days first. Days are unique stays inside
 // that country. Passing through adds a visit and no days. A year-only
 // visit adds to the visit count and sets undated, and it does not
-// invent any days.
-export function rankCountries(visits) {
+// invent any days. The home country gets no row (docs/VISITS.md).
+export function rankCountries(visits, { home = '' } = {}) {
   const byCode = new Map();
 
-  for (const visit of visits || []) {
+  for (const visit of withoutHome(visits, home)) {
     if (!visit || !visit.code) continue;
     if (!byCode.has(visit.code)) {
       byCode.set(visit.code, {
