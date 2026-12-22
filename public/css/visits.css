@@ -17,6 +17,8 @@
   --swal2-deny-button-color: var(--color-on-danger-strong);
   --swal2-cancel-button-background-color: var(--color-strong);
   --swal2-cancel-button-color: var(--color-on-strong);
+  /* Countdown bar of the toasts: a neutral secondary cue, not an accent. */
+  --swal2-timer-progress-bar-background: var(--color-text-muted);
 }
 
 /* A dialog that confirms a destructive action (remove country) gets a red confirm button. Two

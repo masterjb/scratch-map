@@ -6,6 +6,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - [README](../README.md)
   - Changes
     - [Unreleased](#unreleased---tbd)
+    - [1.2.6](#126---2026-12-22)
     - [1.2.5](#125---2026-12-22)
     - [1.2.4](#124---2026-11-08)
     - [1.2.3](#123---2024-12-08)
@@ -22,6 +23,11 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - OAuth2
 - "Home" country tagging
 - Full date-picker rather than just "Year"
+
+## [1.2.6] - 2026-12-22
+
+### Fixed
+- Dark mode: the countdown bar of the map page toasts was invisible on the dark toast; it now follows the theme
 
 ## [1.2.5] - 2026-12-22
 

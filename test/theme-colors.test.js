@@ -343,7 +343,8 @@ const SWAL2_TOKENS = [
   '--swal2-deny-button-background-color',
   '--swal2-deny-button-color',
   '--swal2-cancel-button-background-color',
-  '--swal2-cancel-button-color'
+  '--swal2-cancel-button-color',
+  '--swal2-timer-progress-bar-background'
 ];
 
 function cssRule(css, selector) {
@@ -364,6 +365,9 @@ test('every SweetAlert2 popup takes its colours from tokens', () => {
   assert.deepEqual(swal2Problems(ok), []);
   assert.deepEqual(swal2Problems(ok.replace('--swal2-deny-button-color: var(--color-a);', '')), [
     '--swal2-deny-button-color'
+  ]);
+  assert.deepEqual(swal2Problems(ok.replace('--swal2-timer-progress-bar-background: var(--color-a);', '')), [
+    '--swal2-timer-progress-bar-background'
   ]);
   assert.deepEqual(swal2Problems('.visits-popup { }'), ['no .swal2-popup rule']);
 });
