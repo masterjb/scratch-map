@@ -38,7 +38,7 @@ On the first start, an old `{code, year, url}` database is converted in place. T
 
 ## Colour theme
 
-Colours come from tokens in `public/css/theme.css` (light and dark variant side by side); the navbar switch stores Auto, Light or Dark in the browser. In upstream files only colour values were swapped for `var(...)` references, and the navbar got the switch, so a merge conflict there is usually a colour value: keep the token. Why and how: `docs/decisions/0001-dark-mode-theming.md`.
+Colours come from tokens in `public/css/theme.css` (light and dark variant side by side); the navbar switch stores Auto, Light or Dark in the browser. In upstream files only colour values were swapped for `var(...)` references, and the navbar got the switch, so a merge conflict there is usually a colour value: keep the token. Why and how: `docs/decisions/0001-dark-mode-theming.md`. SweetAlert2 dialogs and toasts take their colours from the `.swal2-popup` rule in `public/css/visits.css`; the inline `confirmButtonColor` / `denyButtonColor` options in `public/js/scratch.js` were removed on purpose, because inline colours beat the theme. Keep them out when merging upstream.
 
 ## Merging upstream
 

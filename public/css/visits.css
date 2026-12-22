@@ -1,5 +1,32 @@
-/* Colours are local aliases of the theme tokens in theme.css. The popup is a SweetAlert2 dialog,
- * so its own background, text and field colours are set through the --swal2-* variables too. */
+/* Every SweetAlert2 dialog and toast on the map page takes its colours from the theme tokens in
+ * theme.css. SweetAlert2 declares these variables on :root; declaring them on the popup element
+ * wins by inheritance whatever the load order, and covers the visits popups, the remove dialog,
+ * the toasts and the legacy popups in scratch.js alike. Never set button colours inline
+ * (confirmButtonColor and its siblings): inline styles beat these variables. */
+.swal2-popup {
+  --swal2-background: var(--color-card);
+  --swal2-color: var(--color-text);
+  --swal2-input-background: var(--color-card);
+  --swal2-input-border: 1px solid var(--color-control-border);
+  --swal2-input-focus-border: 1px solid var(--color-primary);
+  --swal2-validation-message-background: var(--color-surface-alt);
+  --swal2-validation-message-color: var(--color-text);
+  --swal2-confirm-button-background-color: var(--color-primary);
+  --swal2-confirm-button-color: var(--color-on-primary);
+  --swal2-deny-button-background-color: var(--color-danger-strong);
+  --swal2-deny-button-color: var(--color-on-danger-strong);
+  --swal2-cancel-button-background-color: var(--color-strong);
+  --swal2-cancel-button-color: var(--color-on-strong);
+}
+
+/* A dialog that confirms a destructive action (remove country) gets a red confirm button. Two
+ * classes, so this rule beats .swal2-popup on the same element regardless of order. */
+.swal2-popup.dialog-destructive {
+  --swal2-confirm-button-background-color: var(--color-danger-strong);
+  --swal2-confirm-button-color: var(--color-on-danger-strong);
+}
+
+/* Colours of the visits popup content are local aliases of the theme tokens in theme.css. */
 .visits-popup {
   --visit-text: var(--color-text);
   --visit-muted: var(--color-text-muted);
@@ -7,9 +34,6 @@
   --visit-surface: var(--color-card);
   --visit-danger: var(--color-danger);
   --visit-primary: var(--color-primary);
-  --swal2-background: var(--color-card);
-  --swal2-color: var(--color-text);
-  --swal2-input-background: var(--color-card);
 }
 
 .visits-popup-html {

@@ -4,7 +4,7 @@
 // token renders no colour at all, and a token change that hurts readability must not pass.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -178,6 +178,9 @@ const PAIRS = [
   ['--color-on-primary', '--color-primary', 4.5],
   ['--color-primary', '--color-card', 3],
   ['--color-control-border', '--color-card', 3],
+  // SweetAlert2 dialogs: filled destructive button, validation message
+  ['--color-on-danger-strong', '--color-danger-strong', 4.5],
+  ['--color-danger-strong', '--color-card', 3],
   // Timeline and history: cards, notices, emphasis blocks, rank bars, date fields
   ['--color-text-muted', '--color-page', 4.5],
   ['--color-text', '--color-card-transit', 4.5],
@@ -318,15 +321,66 @@ test('the scanner finds literal colours and ignores look-alikes', () => {
   );
 });
 
-// The visits popup is a SweetAlert2 dialog; without these variables its body stays white while
-// the text inside follows the dark theme.
-test('the visits popup takes its swal2 colours from tokens', () => {
-  const css = read('public/css/visits.css');
-  const rule = css.match(/\.visits-popup\s*{([^}]*)}/);
-  assert.ok(rule, 'visits.css needs a .visits-popup rule');
-  for (const name of ['--swal2-background', '--swal2-color', '--swal2-input-background']) {
-    assert.match(rule[1], new RegExp(`${name}:\\s*var\\(--color-[a-z-]+\\);`), name);
-  }
+// SweetAlert2 declares its colour variables on :root. Setting them on .swal2-popup (every dialog
+// and toast) overrides them by inheritance, whatever the load order, so no dialog stays white in
+// dark mode and no button keeps SweetAlert2's own colours.
+const SWAL2_TOKENS = [
+  '--swal2-background',
+  '--swal2-color',
+  '--swal2-input-background',
+  '--swal2-input-border',
+  '--swal2-validation-message-background',
+  '--swal2-validation-message-color',
+  '--swal2-confirm-button-background-color',
+  '--swal2-confirm-button-color',
+  '--swal2-deny-button-background-color',
+  '--swal2-deny-button-color',
+  '--swal2-cancel-button-background-color',
+  '--swal2-cancel-button-color'
+];
+
+function cssRule(css, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = css.match(new RegExp(`(?:^|[\\s}])${escaped}\\s*{([^}]*)}`));
+  return match ? match[1] : null;
+}
+
+export function swal2Problems(css) {
+  const rule = cssRule(css, '.swal2-popup');
+  if (rule === null) return ['no .swal2-popup rule'];
+  return SWAL2_TOKENS.filter((name) => !new RegExp(`${name}:\\s*(1px solid )?var\\(--color-[a-z-]+\\);`).test(rule));
+}
+
+test('every SweetAlert2 popup takes its colours from tokens', () => {
+  assert.deepEqual(swal2Problems(read('public/css/visits.css')), []);
+  const ok = `.swal2-popup { ${SWAL2_TOKENS.map((n) => `${n}: var(--color-a);`).join(' ')} }`;
+  assert.deepEqual(swal2Problems(ok), []);
+  assert.deepEqual(swal2Problems(ok.replace('--swal2-deny-button-color: var(--color-a);', '')), [
+    '--swal2-deny-button-color'
+  ]);
+  assert.deepEqual(swal2Problems('.visits-popup { }'), ['no .swal2-popup rule']);
+});
+
+// The remove dialog confirms a destructive action, so its confirm button is red. The rule uses two
+// classes: a single .dialog-destructive would tie with .swal2-popup on the same element, and a
+// later reorder of visits.css would turn the button green without any test noticing.
+test('the remove dialog uses the destructive confirm button', () => {
+  const js = read('public/js/visits-popup.js');
+  const start = js.indexOf("title: 'Remove country?'");
+  assert.ok(start !== -1, 'visits-popup.js has the remove dialog');
+  const block = js.slice(start, js.indexOf('});', start));
+  assert.match(block, /customClass:\s*{\s*popup:\s*'dialog-destructive'\s*}/);
+  const rule = cssRule(read('public/css/visits.css'), '.swal2-popup.dialog-destructive');
+  assert.ok(rule !== null, 'visits.css needs a .swal2-popup.dialog-destructive rule');
+  assert.match(rule, /--swal2-confirm-button-background-color:\s*var\(--color-danger-strong\);/);
+  assert.match(rule, /--swal2-confirm-button-color:\s*var\(--color-on-danger-strong\);/);
+});
+
+// confirmButtonColor and its siblings become inline styles that beat every variable.
+test('no dialog sets an inline button colour', () => {
+  const scripts = readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js') && !f.includes('.min.'));
+  const hits = scripts.filter((f) => /\b(confirm|deny|cancel)ButtonColor\b/.test(read(`public/js/${f}`)));
+  assert.deepEqual(hits, []);
 });
 
 test('no guarded file holds a literal colour', () => {

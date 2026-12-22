@@ -114,9 +114,7 @@ async function clickObject(e) {
       showConfirmButton: true,
       showDenyButton: true,
       confirmButtonText: 'Yes',
-      denyButtonText: 'No',
-      confirmButtonColor: '#4d9e1b',
-      denyButtonColor: '#f54b38'
+      denyButtonText: 'No'
     });
 
     if (saResponse.isConfirmed) {
@@ -157,9 +155,7 @@ async function clickObject(e) {
       showConfirmButton: true,
       showDenyButton: true,
       confirmButtonText: 'Yes',
-      denyButtonText: 'No',
-      confirmButtonColor: '#4d9e1b',
-      denyButtonColor: '#f54b38'
+      denyButtonText: 'No'
     });
   };
 

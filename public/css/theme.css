@@ -52,6 +52,8 @@
   --color-primary: #2f6b10; /* main action button */
   --color-on-primary: #ffffff;
   --color-danger: #9b2c1a; /* delete action and error text */
+  --color-danger-strong: #9b2c1a; /* filled destructive button (dialogs) */
+  --color-on-danger-strong: #ffffff;
 
   /* Timeline and history */
   --color-card-border: #d9d6cf; /* card, flag and toggle outlines */
@@ -104,6 +106,8 @@
     --color-primary: light-dark(#2f6b10, #3a7a1c);
     --color-on-primary: light-dark(#ffffff, #ffffff);
     --color-danger: light-dark(#9b2c1a, #f0907c);
+    --color-danger-strong: light-dark(#9b2c1a, #b94a3a);
+    --color-on-danger-strong: light-dark(#ffffff, #ffffff);
     --color-card-border: light-dark(#d9d6cf, #34363a);
     --color-card-transit: light-dark(#f7f6f3, #26272a);
     --color-highlight: light-dark(#f3e6c0, #4a3f1c);

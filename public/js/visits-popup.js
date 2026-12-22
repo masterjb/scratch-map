@@ -55,9 +55,7 @@ async function openInitialScratch(object) {
     showConfirmButton: true,
     showDenyButton: true,
     confirmButtonText: 'Yes',
-    denyButtonText: 'No',
-    confirmButtonColor: '#2f6b10',
-    denyButtonColor: '#9b2c1a'
+    denyButtonText: 'No'
   });
 
   if (!saResponse.isConfirmed) return;
@@ -84,7 +82,6 @@ async function openVisitManager(object) {
     focusConfirm: false,
     showConfirmButton: true,
     confirmButtonText: 'Done',
-    confirmButtonColor: '#2f6b10',
     didOpen: () => {
       paintVisitList();
       const root = Swal.getHtmlContainer();
@@ -125,10 +122,10 @@ async function openVisitManager(object) {
       text: removalWarning(count),
       icon: 'warning',
       target: getPopupTarget(),
+      customClass: { popup: 'dialog-destructive' },
       showCancelButton: true,
       confirmButtonText: 'Remove',
       cancelButtonText: 'Cancel',
-      confirmButtonColor: '#9b2c1a',
       focusCancel: true
     });
     if (confirmed.isConfirmed) {
