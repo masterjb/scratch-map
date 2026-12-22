@@ -20,7 +20,9 @@ const GUARDED_FILES = [
   'views/layout.pug',
   'views/includes/navbar.pug',
   'public/js/theme-init.js',
-  'public/js/theme-switch.js'
+  'public/js/theme-switch.js',
+  'public/css/map.css',
+  'public/css/visits.css'
 ];
 
 // Properties whose value is a colour. Named colours are only looked for here, so words such as
@@ -57,7 +59,8 @@ const FUNCTION_COLOR = /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
 
 function valueColors(value) {
   const found = [];
-  const withoutVars = value.replace(/var\([^)]*\)/g, '');
+  // Drop only the token name: a literal fallback such as var(--x, #fff) still counts.
+  const withoutVars = value.replace(/var\(\s*--[a-z0-9-]+\s*,?/gi, '');
   const hex = withoutVars.match(HEX);
   if (hex) found.push(hex[0]);
   const fn = withoutVars.match(FUNCTION_COLOR);
@@ -72,8 +75,12 @@ function valueColors(value) {
 // Pug style blocks), colour attributes in markup, and colour strings in scripts.
 export function literalColors(text) {
   const hits = [];
-  text.split('\n').forEach((line, i) => {
-    const code = line.replace(/\/\*.*?\*\//g, '');
+  // Comments may span lines (map.css keeps upstream's commented examples); blank them out but
+  // keep the line breaks, so reported line numbers stay right.
+  const uncommented = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+  const lines = text.split('\n');
+  uncommented.split('\n').forEach((code, i) => {
+    const line = lines[i];
     // One entry per colour and line, even when several rules below see the same value.
     const seen = new Set();
     const report = (what) => {
@@ -88,6 +95,10 @@ export function literalColors(text) {
       valueColors(value).forEach(report);
     }
     for (const [, value] of code.matchAll(/['"](#[0-9a-f]{3,8}|(?:rgba?|hsla?)\([^'"]*\))['"]/gi)) {
+      report(value);
+    }
+    // A colour inside a data URI is URL-encoded (`%23` is `#`) and fixed in both themes.
+    for (const [value] of code.matchAll(/%23[0-9a-f]{3,8}\b/gi)) {
       report(value);
     }
   });
@@ -137,7 +148,10 @@ function themeVariants(css, name) {
 // pressed state of a control need 3:1 against the surface they sit on (WCAG 1.4.3 and 1.4.11).
 // Not listed: --color-overlay-hover (translucent white over the navbar, measured through the
 // navbar text pair it sits under) and the table borders and stripes, which only separate rows
-// that are readable without them.
+// that are readable without them. Map: scratched against land stays below 3:1 by design (the
+// upstream look, gold against grey); each state is measured against the frame and its label text,
+// and the area borders separate neighbours. --map-border and --map-label-connector are lines that
+// separate, not marks to read.
 const PAIRS = [
   ['--color-text', '--color-page', 4.5],
   ['--color-text', '--color-surface', 4.5],
@@ -153,7 +167,22 @@ const PAIRS = [
   ['--color-navbar-focus', '--color-navbar', 3],
   ['--color-navbar-focus', '--color-navbar-menu', 3],
   ['--color-transit-border', '--color-surface', 3],
-  ['--color-transit-border', '--color-surface-alt', 3]
+  ['--color-transit-border', '--color-surface-alt', 3],
+  ['--color-transit-border', '--color-card', 3],
+  // Visits popup and other cards
+  ['--color-text', '--color-card', 4.5],
+  ['--color-text-muted', '--color-card', 4.5],
+  ['--color-danger', '--color-card', 4.5],
+  ['--color-on-primary', '--color-primary', 4.5],
+  ['--color-primary', '--color-card', 3],
+  ['--color-control-border', '--color-card', 3],
+  // Map
+  ['--map-land', '--map-frame', 3],
+  ['--map-scratched', '--map-frame', 3],
+  ['--map-hover', '--map-frame', 3],
+  ['--map-label-text', '--map-land', 4.5],
+  ['--map-label-text', '--map-scratched', 4.5],
+  ['--map-label-text', '--map-hover', 4.5]
 ];
 
 test('the contrast ratio follows WCAG 2', () => {
@@ -267,6 +296,25 @@ test('the scanner finds literal colours and ignores look-alikes', () => {
   assert.deepEqual(literalColors('a { white-space: nowrap; color: var(--color-text); }'), []);
   assert.deepEqual(literalColors('a { background-color: transparent; color: inherit; }'), []);
   assert.deepEqual(literalColors('div#title.red-box'), []);
+  assert.deepEqual(literalColors('a {\n  /*fill: #c0c0c0;\n  stroke: #000000;*/\n}'), []);
+  assert.equal(literalColors('/* a */\na { color: #fff; }')[0].split(':')[0], '2');
+  assert.equal(literalColors('a { color: var(--visit-text, #1f1e1b); }').length, 1);
+  assert.deepEqual(literalColors('a { color: var(--color-text); }'), []);
+  assert.equal(
+    literalColors(`a { background-image: url("data:image/svg+xml,%3Cpath stroke='%231f1e1b'/%3E"); }`).length,
+    1
+  );
+});
+
+// The visits popup is a SweetAlert2 dialog; without these variables its body stays white while
+// the text inside follows the dark theme.
+test('the visits popup takes its swal2 colours from tokens', () => {
+  const css = read('public/css/visits.css');
+  const rule = css.match(/\.visits-popup\s*{([^}]*)}/);
+  assert.ok(rule, 'visits.css needs a .visits-popup rule');
+  for (const name of ['--swal2-background', '--swal2-color', '--swal2-input-background']) {
+    assert.match(rule[1], new RegExp(`${name}:\\s*var\\(--color-[a-z-]+\\);`), name);
+  }
 });
 
 test('no guarded file holds a literal colour', () => {

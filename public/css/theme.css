@@ -44,6 +44,23 @@
   /* Marks */
   --color-transit-border: #7a756a; /* "passing through" badge */
 
+  /* Cards, popups and controls: timeline cards, visits popup, form fields */
+  --color-card: #ffffff; /* card and popup background */
+  --color-text-muted: #3b3b38; /* secondary text, hints, placeholders */
+  --color-control-border: #8a8478; /* borders of fields and buttons */
+  --color-divider: #e5e5e5; /* line between list rows */
+  --color-primary: #2f6b10; /* main action button */
+  --color-on-primary: #ffffff;
+  --color-danger: #9b2c1a; /* delete action and error text */
+
+  /* Map areas; scratched against land stays below 3:1 by design (upstream look, gold against grey) */
+  --map-land: #cca11f; /* not scratched: area and label box */
+  --map-scratched: #c2c2c2;
+  --map-hover: #8f8f8f;
+  --map-border: #ffffff; /* lines between areas and around label boxes */
+  --map-label-text: #1f1e1e; /* country code in a label box */
+  --map-label-connector: #b9b9b9; /* line from a label box to its area */
+
   /* Map frame behind the SVG map */
   --map-frame: #3b3b38;
 }
@@ -69,6 +86,19 @@
     --color-accent-border: light-dark(#a8841a, #b8922a);
     --color-on-accent: light-dark(#1f1e1e, #1a1a1a);
     --color-transit-border: light-dark(#7a756a, #8f897d);
+    --color-card: light-dark(#ffffff, #1e1f22);
+    --color-text-muted: light-dark(#3b3b38, #b5b5ae);
+    --color-control-border: light-dark(#8a8478, #7f8288);
+    --color-divider: light-dark(#e5e5e5, #2e3033);
+    --color-primary: light-dark(#2f6b10, #3a7a1c);
+    --color-on-primary: light-dark(#ffffff, #ffffff);
+    --color-danger: light-dark(#9b2c1a, #f0907c);
+    --map-land: light-dark(#cca11f, #b8962e);
+    --map-scratched: light-dark(#c2c2c2, #82848a);
+    --map-hover: light-dark(#8f8f8f, #a6a8ad);
+    --map-border: light-dark(#ffffff, #222326);
+    --map-label-text: light-dark(#1f1e1e, #121314);
+    --map-label-connector: light-dark(#b9b9b9, #5a5c60);
     --map-frame: light-dark(#3b3b38, #222326);
   }
 
