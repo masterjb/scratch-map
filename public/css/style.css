@@ -11,7 +11,8 @@ html, body {
   width: 100%;
   font-size: 14px;
   font-family: "Lucida Grande", Helvetica, Arial, sans-serif;
-  background-color: #EAEAEA;
+  background-color: var(--color-page);
+  color: var(--color-text);
 }
 
 #title {
@@ -40,14 +41,14 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  color: white;
+  color: var(--color-on-tile);
   text-decoration: inherit;
 }
 
 .map-box-map {
   flex-basis: 100%;
   align-items: stretch;
-  background: grey;
+  background: var(--color-tile);
 }
 
 .map-box-map object {
@@ -63,7 +64,7 @@ html, body {
   width: 100%;
   margin: 0 auto;
   text-align: center;
-  background: grey;
+  background: var(--color-tile);
   font-size: 18px;
 }
 
@@ -88,8 +89,8 @@ html, body {
 }
 
 .section-collapsible-button {
-  background-color: #777;
-  color: white;
+  background-color: var(--color-strong);
+  color: var(--color-on-strong);
   cursor: pointer;
   padding: 18px;
   width: 100%;
@@ -121,14 +122,14 @@ html, body {
 }
 
 .active, .section-collapsible-button:hover {
-  background-color: #555;
+  background-color: var(--color-strong-hover);
 }
 
 .section-collapsible-content {
   padding: 15px 18px;
   display: none;
   overflow: hidden;
-  background-color: #f1f1f1;
+  background-color: var(--color-surface);
 }
 
 .section-table {
@@ -141,21 +142,21 @@ html, body {
 }
 
 .section-table th, .section-table td {
-  border: 1px solid #dddddd;
+  border: 1px solid var(--color-border);
   text-align: left;
   padding: 8px;
   overflow: hidden;
 }
 
 .section-table tr:nth-child(even) {
-  background-color: #dddddd;
+  background-color: var(--color-surface-alt);
 }
 
 .transit-mark {
   display: inline-block;
   margin-left: 6px;
   padding: 0 6px;
-  border: 1px dashed #8a8478;
+  border: 1px dashed var(--color-transit-border);
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
@@ -184,24 +185,24 @@ html, body {
   display: block;
   margin: 0 auto;
   padding: 8px 20px;
-  background-color: #cca11f;
+  background-color: var(--color-accent);
   border: none;
   border-radius: 10px;
 }
 #share-text {
-  color: white;
+  color: var(--color-on-accent);
   font-size: 16px;
 }
 #share-icon {
   height: 12px;
   width: 12px;
-  fill: white;
+  fill: var(--color-on-accent);
 }
 
 #map-container {
   margin: 0 auto;
   overflow: hidden;
-  background-color: #3B3B38;
+  background-color: var(--map-frame);
   width: 80%;
   margin-bottom: 30px;
 }
@@ -225,11 +226,11 @@ html, body {
   font-size: 15px;
 }
 #zoom-controls > button[aria-pressed="true"] {
-  background-color: #cca11f;
-  border: 1px solid #a8841a;
+  background-color: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
   border-radius: 3px;
   padding: 4px 9px;
-  color: white;
+  color: var(--color-on-accent);
 }
 
 #svg-container {
@@ -241,7 +242,7 @@ html, body {
 
 #svg-map {
   display: block;
-  background-color: #3B3B38;
+  background-color: var(--map-frame);
   cursor: all-scroll;
   margin: auto;
   width: 100%;
@@ -257,7 +258,7 @@ html, body {
 /* Navbar */
 .navbar-container {
   max-height: 60px;
-  background-color: #3B3B38;
+  background-color: var(--color-navbar);
   padding: 0px 15px;
   font-weight: 700;
 }
@@ -272,11 +273,11 @@ html, body {
 }
 
 #site-logo .logo {
-  fill: white;
+  fill: var(--color-on-navbar);
 }
 
 #site-logo .icon {
-  stroke: white;
+  stroke: var(--color-on-navbar);
 }
 
 .navbar ul {
@@ -286,18 +287,18 @@ html, body {
   display: flex;
 }
 .navbar ul li a {
-  color: #fff;
+  color: var(--color-on-navbar);
   padding: 20px;
   display: block;
   text-decoration: none;
   text-transform: uppercase;
 }
 .navbar ul li a:hover {
-  background-color: rgba(255,255,255,.1);
+  background-color: var(--color-overlay-hover);
 }
 
 .nav-toggle {
-  border: 3px solid #fff;
+  border: 3px solid var(--color-on-navbar);
   padding: 5px;
   background-color: transparent;
   cursor: pointer;
@@ -309,7 +310,7 @@ html, body {
 .nav-toggle span:after {
   width: 28px;
   height: 3px;
-  background-color: #fff;
+  background-color: var(--color-on-navbar);
   display: block;
   transition: .3s;
 }
@@ -349,8 +350,8 @@ html, body {
     top: 60px;
     flex-direction: column;
     align-items: center;
-    border-top: 1px solid #444;
-    background-color: #444;
+    border-top: 1px solid var(--color-navbar-menu);
+    background-color: var(--color-navbar-menu);
     max-height: 0;
     overflow: hidden;
     transition: .3s;
@@ -363,7 +364,7 @@ html, body {
     padding: 25px;
   }
   .navbar ul li a:hover {
-    background-color: rgba(255,255,255,.1);
+    background-color: var(--color-overlay-hover);
   }
   .navbar ul.open {
     max-height: 100vh;

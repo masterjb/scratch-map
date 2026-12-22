@@ -1,0 +1,53 @@
+/* Colour theme (docs/decisions/0001-dark-mode-theming.md).
+ *
+ * Every colour of the app is defined here once, as light-dark(<light>, <dark>). The page follows
+ * the system theme; the switch in the navbar pins one through html[data-theme]. Other stylesheets
+ * use only var(--...) references, which test/theme-colors.test.js enforces together with the
+ * WCAG contrast of the pairs that meet on screen. A new colour gets a token here with both
+ * variants. Dark variants are muted tones, not inverted light colours.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Page and text */
+  --color-page: light-dark(#eaeaea, #121314); /* body background */
+  --color-text: light-dark(#1f1e1e, #e6e6e3); /* body text */
+  --color-surface: light-dark(#f1f1f1, #1c1d1f); /* open collapsible sections */
+  --color-surface-alt: light-dark(#dddddd, #2a2b2e); /* every second table row */
+  --color-border: light-dark(#dddddd, #3a3b3f); /* table cell borders */
+
+  /* Strong blocks with light text: collapsible section headers */
+  --color-strong: light-dark(#737373, #2e3033);
+  --color-strong-hover: light-dark(#555555, #45474b); /* header hovered or open */
+  --color-on-strong: light-dark(#ffffff, #f2f2f0);
+
+  /* Map tiles on the home page */
+  --color-tile: light-dark(#6b6b6b, #3a3b3f);
+  --color-on-tile: light-dark(#ffffff, #f2f2f0);
+
+  /* Navbar */
+  --color-navbar: light-dark(#3b3b38, #1b1c1e);
+  --color-navbar-menu: light-dark(#444444, #232427); /* opened mobile menu */
+  --color-on-navbar: light-dark(#ffffff, #f2f2f0); /* links, logo, menu icon */
+  --color-navbar-focus: light-dark(#ffd75e, #ffd75e); /* keyboard focus ring in the navbar */
+  --color-overlay-hover: rgba(255, 255, 255, 0.1); /* hover over navbar links, both themes */
+
+  /* Accent: share button, pressed zoom button, chosen theme */
+  --color-accent: light-dark(#cca11f, #d4ad35);
+  --color-accent-border: light-dark(#a8841a, #b8922a);
+  --color-on-accent: light-dark(#1f1e1e, #1a1a1a);
+
+  /* Marks */
+  --color-transit-border: light-dark(#7a756a, #8f897d); /* "passing through" badge */
+
+  /* Map frame behind the SVG map */
+  --map-frame: light-dark(#3b3b38, #222326);
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
