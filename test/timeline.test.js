@@ -463,6 +463,22 @@ describe('home country', () => {
     assert.equal(flat.find((visit) => visit.code === 'FR').home, false);
   });
 
+  test('a lower-case stored home code is left out and tagged', () => {
+    const mixed = [{ ...entries[0], code: 'de' }, entries[1]];
+    const flat = buildTimeline(mixed, names, 'newest', { home: 'DE' }).flatMap((group) => group.visits);
+    assert.equal(flat.find((visit) => visit.code === 'de').home, true);
+    assert.equal(flat.find((visit) => visit.code === 'FR').home, false);
+
+    const stats = timelineStats(flat, { home: 'DE' });
+    assert.equal(stats.countries, 1);
+    assert.equal(stats.visits, 1);
+    assert.equal(stats.days, 3);
+    assert.deepEqual(
+      rankCountries(flat, { home: 'DE' }).map((row) => row.code),
+      ['FR']
+    );
+  });
+
   test('no home country changes nothing', () => {
     const plain = visits();
     assert.deepEqual(visits({ home: '' }), plain);

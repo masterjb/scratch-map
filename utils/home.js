@@ -20,6 +20,15 @@ export function homeCountryName(code) {
   return worldCodes()[code] || '';
 }
 
+// True when a stored country code is the home country. HOME_COUNTRY is
+// upper-cased by parseHomeCountry, but stored codes come from the maps and from
+// older or imported data in any case, so only the stored side is normalised
+// here. Every home check goes through this one function.
+export function isHomeCode(code, home) {
+  if (!home || typeof code !== 'string' || code === '') return false;
+  return code.toUpperCase() === home;
+}
+
 // Returns { code, error }. An unset or empty value is no home country and no
 // error; a value that is not a world map code is no home country plus an error
 // line for the log, so a typo never stops the server.

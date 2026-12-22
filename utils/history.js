@@ -1,5 +1,6 @@
 import { isPlausibleYear, localISODate } from './days.js';
 import { parseISODate } from './visits.js';
+import { isHomeCode } from './home.js';
 import { buildTimeline, orderVisits, visitDurationDays } from './timeline.js';
 
 const DEFAULT_PRESET = 5;
@@ -88,7 +89,7 @@ export function buildHistory(entries, names, period, order = 'oldest', { home = 
     if (seen.has(row.code)) continue;
     seen.add(row.code);
     countries.push(
-      home ? { code: row.code, name: row.name, home: row.code === home } : { code: row.code, name: row.name }
+      home ? { code: row.code, name: row.name, home: isHomeCode(row.code, home) } : { code: row.code, name: row.name }
     );
   }
 

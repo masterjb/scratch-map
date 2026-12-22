@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { homeCountryName, parseHomeCountry, worldCodes } from '../utils/home.js';
+import { homeCountryName, isHomeCode, parseHomeCountry, worldCodes } from '../utils/home.js';
 import { startApp } from './helpers.js';
 
 const CODES = { DE: 'Germany', FR: 'France' };
+
+describe('isHomeCode', () => {
+  test('isHomeCode ignores the case of the stored code', () => {
+    for (const code of ['DE', 'de', 'De']) assert.equal(isHomeCode(code, 'DE'), true, code);
+    for (const code of ['FR', '', undefined, null]) assert.equal(isHomeCode(code, 'DE'), false, String(code));
+    for (const code of ['DE', 'de', '']) assert.equal(isHomeCode(code, ''), false, code);
+  });
+});
 
 describe('parseHomeCountry', () => {
   test('accepts a world map code in any case and with spaces', () => {

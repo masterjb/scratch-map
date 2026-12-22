@@ -1,4 +1,5 @@
 import { mergedInclusiveDays } from './days.js';
+import { isHomeCode } from './home.js';
 import { compareVisits, formatDateRange, isTransit, parseISODate, visitTypeLabel } from './visits.js';
 
 // Inclusive day count. A start date with no end date is one day.
@@ -95,7 +96,7 @@ export function buildTimeline(entries, names = {}, order = 'newest', { home = ''
         endYear,
         rangeLabel: formatDateRange(visit),
         durationLabel: transit ? '' : formatDuration(days),
-        ...(home ? { home: entry.code === home } : {})
+        ...(home ? { home: isHomeCode(entry.code, home) } : {})
       });
     }
   }
@@ -157,7 +158,7 @@ export function timelineStats(allVisits, { home = '' } = {}) {
 function withoutHome(visits, home) {
   const list = visits || [];
   if (!home) return list;
-  return list.filter((visit) => !visit || visit.code !== home);
+  return list.filter((visit) => !visit || !isHomeCode(visit.code, home));
 }
 
 function visitDayCount(visit) {

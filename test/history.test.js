@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   buildHistory,
+  countryLabel,
   historyPlainText,
   historyToCsv,
   plainComment,
@@ -429,6 +430,33 @@ describe('home country in the history', () => {
 
     const transitHome = buildHistory(entries, names, period, 'oldest', { home: 'AT' });
     assert.match(historyToCsv(transitHome.rows), /Austria,AT,.*,Passing through \(home country\),/);
+  });
+
+  test('a lower-case stored home code is marked in table, list, CSV and text', () => {
+    const mixed = [{ ...entries[0], code: 'de' }, entries[2]];
+    const report = buildHistory(mixed, names, period, 'oldest', { home: 'DE' });
+    const row = report.rows.find((item) => item.code === 'de');
+    assert.equal(row.home, true);
+    assert.equal(report.rows.find((item) => item.code === 'FR').home, false);
+
+    const country = report.countries.find((item) => item.code === 'de');
+    assert.equal(country.home, true);
+    assert.match(countryLabel(country), / \(home country\)$/);
+    assert.doesNotMatch(countryLabel(report.countries.find((item) => item.code === 'FR')), /home country/);
+
+    const csv = historyToCsv(report.rows).split('\r\n');
+    assert.match(
+      csv.find((line) => line.includes(',de,')),
+      /,Stay \(home country\),/
+    );
+    assert.doesNotMatch(
+      csv.find((line) => line.includes(',FR,')),
+      /home country/
+    );
+
+    const plain = historyPlainText({ period, ...report });
+    assert.match(plain, /Countries, in order of first visit: \S+ \(home country\), France/);
+    assert.match(plain, /Stay \(home country\)/);
   });
 
   test('no home country changes nothing', () => {
