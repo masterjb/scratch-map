@@ -21,8 +21,13 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 - Authentication
   - Local
   - OAuth2
-- "Home" country tagging
 - Full date-picker rather than just "Year"
+
+### Added
+- Home country: set `HOME_COUNTRY` (for example `DE`) and its visits no longer count as travel
+  - Timeline totals and Countries by days leave it out; its cards carry a Home country tag
+  - The travel history keeps its visits and marks them, also in the CSV and the plain-text copy
+  - World map only; see [VISITS](./VISITS.md#home-country)
 
 ## [1.2.6] - 2026-12-22
 
