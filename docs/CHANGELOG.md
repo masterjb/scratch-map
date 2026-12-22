@@ -6,6 +6,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - [README](../README.md)
   - Changes
     - [Unreleased](#unreleased---tbd)
+    - [1.2.5](#125---2026-12-22)
     - [1.2.4](#124---2026-11-08)
     - [1.2.3](#123---2024-12-08)
     - [1.2.2](#122---2024-11-27)
@@ -15,7 +16,23 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Planned
+- Authentication
+  - Local
+  - OAuth2
+- "Home" country tagging
+- Full date-picker rather than just "Year"
+
+## [1.2.5] - 2026-12-22
+
 ### Added
+- Dark mode
+  - Every page follows the system theme; the navbar switch picks Auto, Light, or Dark and remembers it in the browser
+  - No light flash on load; printing is always light
+  - Map, popups, dialogs, toasts, timeline, history, and the share page use one set of colour tokens (`public/css/theme.css`)
+  - Browsers without `light-dark()` (before Safari 17.5, Chrome 123, Firefox 120) get the light theme
+  - Tests keep every colour in `theme.css` and check WCAG AA contrast in both themes
+  - See [decision 0001](./decisions/0001-dark-mode-theming.md)
 - A visit can be a Stay or Passing through, and it can have a short comment
   - Passing through is a drive through a country. It is listed everywhere a visit is listed, and it still counts as a country
   - Days away, the longest trip, and the countries-by-days totals leave it out
@@ -40,12 +57,8 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 - History copy works over plain HTTP. A year-only visit keeps its year. CSV can use `;` for German Excel, and formula-like cells are quoted.
 - An upstream 1.3 database is converted on startup. The first scratch with dates is one request. "Today" follows the container `TZ`.
 
-### Planned
-- Authentication
-  - Local
-  - OAuth2
-- "Home" country tagging
-- Full date-picker rather than just "Year"
+### Changed
+- Light theme colours adjusted for contrast: map labels are dark instead of white, card and flag borders are one shade, secondary visit text is darker, and dialog buttons use the theme's green, red, and grey
 
 ## [1.2.4] - 2026-11-08
 
