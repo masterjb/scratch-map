@@ -23,8 +23,14 @@ and tests that keep the rules from eroding.
    browser draw form controls, scrollbars and date pickers in the matching theme.
    Rejected: separate light and dark blocks (each colour kept in three places that drift apart);
    a second stylesheet for dark (duplication and a flash while it loads).
-   Trade-off: `light-dark()` needs a browser from 2024 or later (Safari 17.5+). Acceptable for a
-   personal instance.
+   Fallback: `light-dark()` needs a browser from 2024 or later (Safari 17.5, Chrome 123,
+   Firefox 120). Each token is therefore also declared as a plain light value in `:root`; the
+   `light-dark()` pairs and every `color-scheme` declaration sit inside
+   `@supports (color: light-dark(#000, #fff))`. An older browser skips that block and shows the
+   complete light theme, form controls included, instead of losing every colour. A test requires
+   the fallback for every token and keeps it equal to the light variant, so the duplicated value
+   cannot drift. Rejected: a build step that generates the fallback (new tooling for a few dozen
+   lines). Print forces `color-scheme: light` in the same block.
 
 2. **Semantic tokens only.** About 20 to 25 tokens named after their purpose (`--color-text`,
    `--color-surface`, `--color-border`, `--map-land`, `--map-scratched`, ...). No separate palette

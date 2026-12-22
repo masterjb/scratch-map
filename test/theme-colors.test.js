@@ -193,6 +193,70 @@ test('theme.css follows the system theme and pins a chosen one', () => {
   assert.match(css, /html\[data-theme='dark'\]\s*{[^}]*color-scheme:\s*dark;/);
 });
 
+// Browsers without light-dark() (before Safari 17.5, Chrome 123, Firefox 120) drop every
+// declaration that uses it. theme.css therefore declares each token twice: a plain light value in
+// :root, and the light-dark() pair inside `@supports (color: light-dark(#000, #fff))`. Such a
+// browser shows the light theme; color-scheme lives inside the block too, so it does not draw
+// dark form controls on light colours. Returns the CSS inside that block and the CSS around it.
+const SUPPORTS = '@supports (color: light-dark(#000, #fff))';
+
+export function splitSupports(css) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const start = text.indexOf(SUPPORTS);
+  if (start === -1) return { inside: '', outside: text };
+  const open = text.indexOf('{', start);
+  let depth = 0;
+  let end = open;
+  for (; end < text.length; end++) {
+    if (text[end] === '{') depth++;
+    if (text[end] === '}' && --depth === 0) break;
+  }
+  return { inside: text.slice(open + 1, end), outside: text.slice(0, start) + text.slice(end + 1) };
+}
+
+// One entry per light-dark() token whose plain light fallback outside @supports is missing or
+// differs from its light variant.
+export function fallbackProblems(css) {
+  const { inside, outside } = splitSupports(css);
+  const problems = [];
+  for (const [, name, light] of inside.matchAll(/(--[a-z0-9-]+)\s*:\s*light-dark\(\s*([^,\s]+)\s*,/gi)) {
+    const fallback = outside.match(new RegExp(`${name.replace(/-/g, '\\-')}\\s*:\\s*([^;]+);`, 'i'));
+    if (!fallback) problems.push(`${name}: no light fallback`);
+    else if (fallback[1].trim().toLowerCase() !== light.toLowerCase())
+      problems.push(`${name}: fallback ${fallback[1].trim()} differs from light ${light}`);
+  }
+  if (/light-dark\(/i.test(outside)) problems.push('light-dark() used outside the @supports block');
+  return problems;
+}
+
+test('every light-dark token has an equal light fallback outside @supports', () => {
+  const css = read(THEME_FILE);
+  assert.match(css, /@supports \(color: light-dark\(#000, #fff\)\)/);
+  assert.deepEqual(fallbackProblems(css), []);
+  const ok = `:root { --color-a: #fff; } ${SUPPORTS} { :root { --color-a: light-dark(#fff, #000); } }`;
+  assert.deepEqual(fallbackProblems(ok), []);
+  const missing = `:root { } ${SUPPORTS} { :root { --color-a: light-dark(#fff, #000); } }`;
+  assert.deepEqual(fallbackProblems(missing), ['--color-a: no light fallback']);
+  const differs = `:root { --color-a: #eee; } ${SUPPORTS} { :root { --color-a: light-dark(#fff, #000); } }`;
+  assert.deepEqual(fallbackProblems(differs), ['--color-a: fallback #eee differs from light #fff']);
+});
+
+test('color-scheme is declared only inside the light-dark @supports block', () => {
+  const { inside, outside } = splitSupports(read(THEME_FILE));
+  assert.doesNotMatch(outside, /color-scheme/);
+  assert.match(inside, /color-scheme:\s*light dark/);
+});
+
+// Print output must stay readable on paper. Inside the block, the print rule has the same
+// specificity as the html[data-theme] pins, so it must come after them or a pinned dark theme
+// would print dark.
+test('print forces the light theme', () => {
+  const { inside } = splitSupports(read(THEME_FILE));
+  const print = inside.search(/@media print\s*{\s*:root,\s*html\[data-theme\]\s*{\s*color-scheme:\s*light;/);
+  assert.ok(print !== -1, 'theme.css needs @media print { :root, html[data-theme] { color-scheme: light; } }');
+  assert.ok(print > inside.indexOf("html[data-theme='dark']"), 'the print rule must follow the theme pins');
+});
+
 test('the scanner finds literal colours and ignores look-alikes', () => {
   assert.equal(literalColors('a { color: #fff; }').length, 1);
   assert.equal(literalColors('a { background: rgba(255,255,255,.1); }').length, 1);
