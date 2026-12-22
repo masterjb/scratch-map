@@ -440,3 +440,44 @@ describe('home country in the history', () => {
     assert.doesNotMatch(historyPlainText({ period, ...plain }), /home country/);
   });
 });
+
+describe('home country history page', () => {
+  const db = {
+    version: '1.2',
+    visitsSchema: 2,
+    scratched: {
+      world: [
+        { code: 'DE', visits: [{ id: 'de', year: '2020', start: '2020-03-01', end: '2020-03-05', url: '' }] },
+        { code: 'FR', visits: [{ id: 'fr', year: '2020', start: '2020-04-01', end: '2020-04-03', url: '' }] }
+      ]
+    }
+  };
+  const query = 'from=2020-01-01&to=2020-12-31';
+
+  test('history page and csv mark the home country', async () => {
+    const app = await startApp({ db, env: { HOME_COUNTRY: 'DE' } });
+    try {
+      const html = await (await fetch(`${app.base}/history?${query}`)).text();
+      assert.match(html, /Germany<\/span><span class="history-tag">Home country<\/span>/);
+      assert.match(html, /Countries, in order of first visit:<\/strong> Germany \(home country\), France/);
+      assert.doesNotMatch(html, /France<\/span><span class="history-tag">/);
+      const csv = await (await fetch(`${app.base}/history.csv?${query}`)).text();
+      assert.match(csv, /Germany,DE,2020,2020-03-01,2020-03-05,5,Stay \(home country\),,/);
+      assert.match(csv, /France,FR,2020,2020-04-01,2020-04-03,3,Stay,,/);
+    } finally {
+      await app.cleanup();
+    }
+  });
+
+  test('without HOME_COUNTRY the history shows no home country', async () => {
+    const app = await startApp({ db });
+    try {
+      const html = await (await fetch(`${app.base}/history?${query}`)).text();
+      assert.doesNotMatch(html, /Home country|home country/);
+      const csv = await (await fetch(`${app.base}/history.csv?${query}`)).text();
+      assert.doesNotMatch(csv, /home country/);
+    } finally {
+      await app.cleanup();
+    }
+  });
+});

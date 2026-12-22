@@ -473,3 +473,53 @@ describe('home country', () => {
     assert.equal(rankCountries(plain)[0].code, 'DE');
   });
 });
+
+describe('home country page', () => {
+  const db = {
+    version: '1.2',
+    visitsSchema: 2,
+    scratched: {
+      world: [
+        { code: 'DE', visits: [{ id: 'de', year: '2019', start: '2019-06-01', end: '2019-06-10', url: '' }] },
+        { code: 'FR', visits: [{ id: 'fr', year: '2019', start: '2019-07-01', end: '2019-07-03', url: '' }] }
+      ],
+      'united-states-of-america': [
+        { code: 'CA', visits: [{ id: 'ca', year: '2019', start: '2019-08-01', end: '2019-08-02', url: '' }] }
+      ]
+    }
+  };
+
+  test('timeline marks the home country and leaves it out of the totals', async () => {
+    const app = await startApp({ db, env: { HOME_COUNTRY: 'de' } });
+    try {
+      const html = await (await fetch(`${app.base}/timeline`)).text();
+      assert.match(html, /Your home country, Germany, is not counted in these totals or in Countries by days\./);
+      assert.match(html, /Days away[\s\S]{0,80}>3</);
+      assert.match(html, /Countries<\/dt>[\s\S]{0,20}>1</);
+      const ranks = html.slice(html.indexOf('Countries by days'), html.indexOf('timeline-spine'));
+      assert.match(ranks, /France/);
+      assert.doesNotMatch(ranks, /Germany/);
+      const spine = html.slice(html.indexOf('timeline-spine'));
+      const germanyCard = spine.slice(spine.indexOf('Germany'), spine.indexOf('</article>', spine.indexOf('Germany')));
+      assert.match(germanyCard, /Home country/);
+      const franceCard = spine.slice(spine.indexOf('France'), spine.indexOf('</article>', spine.indexOf('France')));
+      assert.doesNotMatch(franceCard, /Home country/);
+
+      const states = await (await fetch(`${app.base}/timeline?map=united-states-of-america`)).text();
+      assert.doesNotMatch(states, /Home country|home country/);
+    } finally {
+      await app.cleanup();
+    }
+  });
+
+  test('without HOME_COUNTRY the timeline shows no home country', async () => {
+    const app = await startApp({ db });
+    try {
+      const html = await (await fetch(`${app.base}/timeline`)).text();
+      assert.doesNotMatch(html, /Home country|home country/);
+      assert.match(html, /Days away[\s\S]{0,80}>13</);
+    } finally {
+      await app.cleanup();
+    }
+  });
+});

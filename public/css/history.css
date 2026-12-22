@@ -149,6 +149,20 @@
   font-weight: 700;
 }
 
+.history-tag {
+  /* Same look as .timeline-tag; timeline.css is not loaded on this page. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-highlight);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .history-type-transit {
   display: inline-block;
   padding: 2px 8px;
