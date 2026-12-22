@@ -1,6 +1,7 @@
 import { writeBackup } from '../utils/backup.js';
 import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
 import { mapLabel, resolveMapType } from '../utils/maps.js';
+import { homeCountryName } from '../utils/home.js';
 import { buildTimeline, rankCountries, timelineStats } from '../utils/timeline.js';
 import { compareVisits, createVisit, refreshMirror, sanitizeInput, validateVisitInput } from '../utils/visits.js';
 
@@ -21,9 +22,11 @@ export const getTimeline = (req, res) => {
   const selected = resolveMapType(req.query.map);
   const map = selected.ok ? selected.map : 'world';
   const data = getConnection().data;
-  const groups = buildTimeline(data.scratched[map] || [], data[map] || {}, order);
+  // HOME_COUNTRY is a world map code, so it applies to the world map only.
+  const home = map === 'world' ? global.HOME_COUNTRY || '' : '';
+  const groups = buildTimeline(data.scratched[map] || [], data[map] || {}, order, { home });
   const visits = groups.flatMap((group) => group.visits);
-  const ranking = rankCountries(visits);
+  const ranking = rankCountries(visits, { home });
   const rankingShown = ranks === 'all' ? ranking : ranking.slice(0, 10);
 
   res.render('timeline', {
@@ -40,7 +43,8 @@ export const getTimeline = (req, res) => {
       href: timelineHref(order, ranks, type),
       active: type === map
     })),
-    stats: timelineStats(visits),
+    stats: timelineStats(visits, { home }),
+    homeName: homeCountryName(home),
     ranking,
     rankingShown,
     newestHref: timelineHref('newest', ranks, map),

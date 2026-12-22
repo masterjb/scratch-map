@@ -29,6 +29,10 @@
     - (optional) enables/disables view-only `/view` routes for maps
     - DEFAULT: `false`
     - OPTIONS: `true`, `false`
+  - `process.env.HOME_COUNTRY`
+    - (optional) your home country on the world map; its visits are not counted as travel on the timeline and are marked in the travel history (see [VISITS](./VISITS.md#home-country))
+    - DEFAULT: none
+    - OPTIONS: a two-letter country code from `utils/codes/world.json`, any case, for example `DE`. An unknown value is logged and ignored.
 
 ### Docker
 

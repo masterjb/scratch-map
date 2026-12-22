@@ -39,6 +39,8 @@ block content
             if stats.longestLabel
               span.timeline-stat-note= stats.longestLabel
       p.timeline-footnote Days away and the longest trip count stays only. Passing through still counts as a visit and as a country, and it adds no days.
+      if homeName
+        p.timeline-footnote Your home country, #{homeName}, is not counted in these totals or in Countries by days.
 
       if ranking.length
         section.timeline-ranks(aria-label="Countries by days")
@@ -72,6 +74,8 @@ block content
                   article.timeline-card(class={'timeline-card-transit': visit.transit})
                     header.timeline-card-top
                       +countryLabel(visit)
+                      if visit.home
+                        span.timeline-tag Home country
                       if visit.transit
                         span.timeline-tag.timeline-tag-transit Passing through
                       if !visit.start

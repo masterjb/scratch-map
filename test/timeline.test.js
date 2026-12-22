@@ -428,3 +428,114 @@ test('timeline shows a drive-through and leaves it out of the day totals', async
     await app.cleanup();
   }
 });
+
+describe('home country', () => {
+  const entries = [
+    { code: 'DE', visits: [{ id: 'de', year: '2019', start: '2019-06-01', end: '2019-06-10', url: '' }] },
+    { code: 'FR', visits: [{ id: 'fr', year: '2019', start: '2019-06-05', end: '2019-06-07', url: '' }] },
+    { code: 'AT', visits: [{ id: 'at', year: '2019', start: '2019-06-04', end: '2019-06-04', type: 'transit' }] }
+  ];
+  const names = { DE: 'Germany', FR: 'France', AT: 'Austria' };
+  const visits = (options) => buildTimeline(entries, names, 'newest', options).flatMap((group) => group.visits);
+
+  test('totals and ranking leave the home country out', () => {
+    const flat = visits({ home: 'DE' });
+    const stats = timelineStats(flat, { home: 'DE' });
+    assert.equal(stats.countries, 2);
+    assert.equal(stats.visits, 2);
+    // The DE stay overlaps the FR stay; FR keeps its own 3 days.
+    assert.equal(stats.days, 3);
+    assert.equal(stats.longestDays, 3);
+    assert.match(stats.longestLabel, /^France/);
+
+    const ranking = rankCountries(flat, { home: 'DE' });
+    assert.deepEqual(
+      ranking.map((row) => row.code),
+      ['FR', 'AT']
+    );
+    assert.equal(ranking[0].days, 3);
+    assert.equal(ranking[0].share, 100);
+  });
+
+  test('timeline visits of the home country are marked', () => {
+    const flat = visits({ home: 'DE' });
+    assert.equal(flat.find((visit) => visit.code === 'DE').home, true);
+    assert.equal(flat.find((visit) => visit.code === 'FR').home, false);
+  });
+
+  test('a lower-case stored home code is left out and tagged', () => {
+    const mixed = [{ ...entries[0], code: 'de' }, entries[1]];
+    const flat = buildTimeline(mixed, names, 'newest', { home: 'DE' }).flatMap((group) => group.visits);
+    assert.equal(flat.find((visit) => visit.code === 'de').home, true);
+    assert.equal(flat.find((visit) => visit.code === 'FR').home, false);
+
+    const stats = timelineStats(flat, { home: 'DE' });
+    assert.equal(stats.countries, 1);
+    assert.equal(stats.visits, 1);
+    assert.equal(stats.days, 3);
+    assert.deepEqual(
+      rankCountries(flat, { home: 'DE' }).map((row) => row.code),
+      ['FR']
+    );
+  });
+
+  test('no home country changes nothing', () => {
+    const plain = visits();
+    assert.deepEqual(visits({ home: '' }), plain);
+    assert.ok(plain.every((visit) => !('home' in visit)));
+    assert.deepEqual(timelineStats(plain, { home: '' }), timelineStats(plain));
+    assert.deepEqual(rankCountries(plain, { home: '' }), rankCountries(plain));
+    assert.equal(timelineStats(plain).days, 10);
+    assert.equal(rankCountries(plain)[0].code, 'DE');
+  });
+});
+
+describe('home country page', () => {
+  const db = {
+    version: '1.2',
+    visitsSchema: 2,
+    scratched: {
+      world: [
+        { code: 'DE', visits: [{ id: 'de', year: '2019', start: '2019-06-01', end: '2019-06-10', url: '' }] },
+        { code: 'FR', visits: [{ id: 'fr', year: '2019', start: '2019-07-01', end: '2019-07-03', url: '' }] }
+      ],
+      'united-states-of-america': [
+        { code: 'CA', visits: [{ id: 'ca', year: '2019', start: '2019-08-01', end: '2019-08-02', url: '' }] }
+      ]
+    }
+  };
+
+  test('timeline marks the home country and leaves it out of the totals', async () => {
+    const app = await startApp({ db, env: { HOME_COUNTRY: 'de' } });
+    try {
+      const html = await (await fetch(`${app.base}/timeline`)).text();
+      assert.match(html, /Your home country, Germany, is not counted in these totals or in Countries by days\./);
+      assert.match(html, /Days away[\s\S]{0,80}>3</);
+      assert.match(html, /Countries<\/dt>[\s\S]{0,20}>1</);
+      const ranks = html.slice(html.indexOf('Countries by days'), html.indexOf('timeline-spine'));
+      assert.match(ranks, /France/);
+      assert.doesNotMatch(ranks, /Germany/);
+      const spine = html.slice(html.indexOf('timeline-spine'));
+      const germanyCard = spine.slice(spine.indexOf('Germany'), spine.indexOf('</article>', spine.indexOf('Germany')));
+      assert.match(germanyCard, /Home country/);
+      const franceCard = spine.slice(spine.indexOf('France'), spine.indexOf('</article>', spine.indexOf('France')));
+      assert.doesNotMatch(franceCard, /Home country/);
+
+      const states = await (await fetch(`${app.base}/timeline?map=united-states-of-america`)).text();
+      assert.doesNotMatch(states, /Home country|home country/);
+    } finally {
+      await app.cleanup();
+    }
+  });
+
+  test('without HOME_COUNTRY the timeline shows no home country', async () => {
+    const app = await startApp({ db });
+    try {
+      const html = await (await fetch(`${app.base}/timeline`)).text();
+      assert.doesNotMatch(html, /Home country|home country/);
+      assert.match(html, /Days away[\s\S]{0,80}>13</);
+    } finally {
+      await app.cleanup();
+    }
+  });
+});

@@ -8,7 +8,7 @@ import { once } from 'node:events';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-export async function startApp({ db, dir: existingDir } = {}) {
+export async function startApp({ db, dir: existingDir, env: extraEnv = {} } = {}) {
   const dir = existingDir || (await mkdtemp(path.join(tmpdir(), 'scratch-map-')));
   if (db !== undefined) {
     await writeFile(path.join(dir, 'db.json'), typeof db === 'string' ? db : JSON.stringify(db));
@@ -23,7 +23,10 @@ export async function startApp({ db, dir: existingDir } = {}) {
       PORT: String(port),
       ADDRESS: '127.0.0.1',
       LOG_LEVEL: 'INFO',
-      ENABLE_SHARE: 'true'
+      ENABLE_SHARE: 'true',
+      // No home country unless a test sets one, whatever the shell exports.
+      HOME_COUNTRY: '',
+      ...extraEnv
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });

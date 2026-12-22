@@ -14,6 +14,7 @@
 !/utils/days.js
 !/utils/flags.js
 !/utils/history.js
+!/utils/home.js
 !/utils/maps.js
 !/utils/timeline.js
 !/utils/visits.js

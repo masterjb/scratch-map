@@ -1,5 +1,6 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { parseHomeCountry } from './home.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 global.__rootDir = path.join(__dirname, '..');
@@ -40,6 +41,11 @@ if ('ENABLE_SHARE' in process.env) {
   global.ENABLE_SHARE = false;
 }
 
+// HOME_COUNTRY: ISO code of the world map whose visits are not counted as travel
+const homeCountry = parseHomeCountry(process.env.HOME_COUNTRY);
+if (homeCountry.error) console.error(homeCountry.error);
+global.HOME_COUNTRY = homeCountry.code;
+
 // debug output
 if (global.LOG_LEVEL == 'DEBUG') {
   console.debug('globals.js:');
@@ -53,6 +59,7 @@ if (global.LOG_LEVEL == 'DEBUG') {
   console.debug("  global.DATA_DIR:", global.DATA_DIR);
   console.debug("  global.LOG_LEVEL:", global.LOG_LEVEL);
   console.debug("  global.ENABLE_SHARE:", global.ENABLE_SHARE);
+  console.debug("  global.HOME_COUNTRY:", global.HOME_COUNTRY);
 
   console.debug("\n");
 }

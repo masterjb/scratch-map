@@ -6,6 +6,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - [README](../README.md)
   - Changes
     - [Unreleased](#unreleased---tbd)
+    - [1.2.7](#127---2026-12-22)
     - [1.2.6](#126---2026-12-22)
     - [1.2.5](#125---2026-12-22)
     - [1.2.4](#124---2026-11-08)
@@ -21,8 +22,16 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 - Authentication
   - Local
   - OAuth2
-- "Home" country tagging
 - Full date-picker rather than just "Year"
+
+## [1.2.7] - 2026-12-22
+
+### Added
+- Home country: set `HOME_COUNTRY` (for example `DE`) and its visits no longer count as travel
+  - Timeline totals and Countries by days leave it out; its cards carry a Home country tag
+  - The travel history keeps its visits and marks them, also in the CSV and the plain-text copy
+  - World map only; see [VISITS](./VISITS.md#home-country)
+  - Stored country codes match the home country in any letter case
 
 ## [1.2.6] - 2026-12-22
 

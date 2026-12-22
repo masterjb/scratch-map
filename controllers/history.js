@@ -74,7 +74,9 @@ export const getHistoryCsv = (req, res) => {
 
 function reportFor(map, period, order) {
   const data = getConnection().data;
-  return buildHistory(data.scratched[map] || [], data[map] || {}, period, order);
+  // HOME_COUNTRY is a world map code, so it applies to the world map only.
+  const home = map === 'world' ? global.HOME_COUNTRY || '' : '';
+  return buildHistory(data.scratched[map] || [], data[map] || {}, period, order, { home });
 }
 
 function hrefPeriod(period) {

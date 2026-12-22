@@ -48,7 +48,7 @@ block content
       p.history-countries
         strong Countries, in order of first visit:
         |  
-        = countries.map((country) => country.name).join(', ')
+        = countries.map((country) => country.home ? `${country.name} (home country)` : country.name).join(', ')
 
     div.history-actions
       a.history-action(href=csvHref) Download CSV
@@ -83,6 +83,8 @@ block content
                   span.country
                     +flag(row.code)
                     span.country-name= row.name
+                    if row.home
+                      span.history-tag Home country
                 td= row.yearLabel
                 td
                   = row.fromLabel

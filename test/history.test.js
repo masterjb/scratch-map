@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import {
   buildHistory,
+  countryLabel,
   historyPlainText,
   historyToCsv,
   plainComment,
@@ -395,4 +396,116 @@ test('history lists a drive-through with its type and comment', async () => {
   } finally {
     await app.cleanup();
   }
+});
+
+describe('home country in the history', () => {
+  const entries = [
+    { code: 'DE', visits: [{ id: 'de', year: '2020', start: '2020-03-01', end: '2020-03-05', url: '' }] },
+    {
+      code: 'AT',
+      visits: [{ id: 'at', year: '2020', start: '2020-03-06', end: '2020-03-06', type: 'transit', url: '' }]
+    },
+    { code: 'FR', visits: [{ id: 'fr', year: '2020', start: '2020-04-01', end: '2020-04-03', url: '' }] }
+  ];
+  const names = { DE: 'Germany', AT: 'Austria', FR: 'France' };
+  const period = { from: '2020-01-01', to: '2020-12-31' };
+
+  test('home rows stay and are marked in csv and plain text', () => {
+    const report = buildHistory(entries, names, period, 'oldest', { home: 'DE' });
+    assert.deepEqual(
+      report.rows.map((row) => row.code),
+      ['DE', 'AT', 'FR']
+    );
+    assert.equal(report.rows[0].home, true);
+    assert.equal(report.rows[0].typeLabel, 'Stay');
+    assert.deepEqual(report.countries[0], { code: 'DE', name: 'Germany', home: true });
+
+    const csv = historyToCsv(report.rows).split('\r\n');
+    assert.match(csv[1], /^Germany,DE,2020,2020-03-01,2020-03-05,5,Stay \(home country\),,$/);
+    assert.match(csv[3], /^France,FR,2020,2020-04-01,2020-04-03,3,Stay,,$/);
+
+    const plain = historyPlainText({ period, ...report });
+    assert.match(plain, /Countries, in order of first visit: Germany \(home country\), Austria, France/);
+    assert.match(plain, /Stay \(home country\)/);
+
+    const transitHome = buildHistory(entries, names, period, 'oldest', { home: 'AT' });
+    assert.match(historyToCsv(transitHome.rows), /Austria,AT,.*,Passing through \(home country\),/);
+  });
+
+  test('a lower-case stored home code is marked in table, list, CSV and text', () => {
+    const mixed = [{ ...entries[0], code: 'de' }, entries[2]];
+    const report = buildHistory(mixed, names, period, 'oldest', { home: 'DE' });
+    const row = report.rows.find((item) => item.code === 'de');
+    assert.equal(row.home, true);
+    assert.equal(report.rows.find((item) => item.code === 'FR').home, false);
+
+    const country = report.countries.find((item) => item.code === 'de');
+    assert.equal(country.home, true);
+    assert.match(countryLabel(country), / \(home country\)$/);
+    assert.doesNotMatch(countryLabel(report.countries.find((item) => item.code === 'FR')), /home country/);
+
+    const csv = historyToCsv(report.rows).split('\r\n');
+    assert.match(
+      csv.find((line) => line.includes(',de,')),
+      /,Stay \(home country\),/
+    );
+    assert.doesNotMatch(
+      csv.find((line) => line.includes(',FR,')),
+      /home country/
+    );
+
+    const plain = historyPlainText({ period, ...report });
+    assert.match(plain, /Countries, in order of first visit: \S+ \(home country\), France/);
+    assert.match(plain, /Stay \(home country\)/);
+  });
+
+  test('no home country changes nothing', () => {
+    const plain = buildHistory(entries, names, period, 'oldest');
+    assert.deepEqual(buildHistory(entries, names, period, 'oldest', { home: '' }), plain);
+    assert.ok(plain.rows.every((row) => !('home' in row)));
+    assert.ok(plain.countries.every((country) => !('home' in country)));
+    assert.doesNotMatch(historyToCsv(plain.rows), /home country/);
+    assert.doesNotMatch(historyPlainText({ period, ...plain }), /home country/);
+  });
+});
+
+describe('home country history page', () => {
+  const db = {
+    version: '1.2',
+    visitsSchema: 2,
+    scratched: {
+      world: [
+        { code: 'DE', visits: [{ id: 'de', year: '2020', start: '2020-03-01', end: '2020-03-05', url: '' }] },
+        { code: 'FR', visits: [{ id: 'fr', year: '2020', start: '2020-04-01', end: '2020-04-03', url: '' }] }
+      ]
+    }
+  };
+  const query = 'from=2020-01-01&to=2020-12-31';
+
+  test('history page and csv mark the home country', async () => {
+    const app = await startApp({ db, env: { HOME_COUNTRY: 'DE' } });
+    try {
+      const html = await (await fetch(`${app.base}/history?${query}`)).text();
+      assert.match(html, /Germany<\/span><span class="history-tag">Home country<\/span>/);
+      assert.match(html, /Countries, in order of first visit:<\/strong> Germany \(home country\), France/);
+      assert.doesNotMatch(html, /France<\/span><span class="history-tag">/);
+      const csv = await (await fetch(`${app.base}/history.csv?${query}`)).text();
+      assert.match(csv, /Germany,DE,2020,2020-03-01,2020-03-05,5,Stay \(home country\),,/);
+      assert.match(csv, /France,FR,2020,2020-04-01,2020-04-03,3,Stay,,/);
+    } finally {
+      await app.cleanup();
+    }
+  });
+
+  test('without HOME_COUNTRY the history shows no home country', async () => {
+    const app = await startApp({ db });
+    try {
+      const html = await (await fetch(`${app.base}/history?${query}`)).text();
+      assert.doesNotMatch(html, /Home country|home country/);
+      const csv = await (await fetch(`${app.base}/history.csv?${query}`)).text();
+      assert.doesNotMatch(csv, /home country/);
+    } finally {
+      await app.cleanup();
+    }
+  });
 });

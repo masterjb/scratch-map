@@ -84,6 +84,12 @@ Duration is inclusive. `2019-06-01` through `2019-06-21` is `21 days / 3 weeks`.
 
 The home page and the share page list every visit. A drive-through is marked Passing through, and the comment is shown as text.
 
+## Home country
+
+Set `HOME_COUNTRY` to a two-letter code from `utils/codes/world.json` (for example `DE`, any case; see [INSTALL](./INSTALL.md)) to name your home country. Days at home are not travel, so on the world map timeline its visits add nothing to Countries, Visits, Days away, or the longest trip, and it has no row in Countries by days. Its cards stay in the journal with a Home country tag, and a note under the totals names it. Days in other countries are counted as before, also when a home stay overlaps them.
+
+The travel history keeps home-country visits, because a form may ask for them. The table marks them with a Home country tag, the country list names it as `Germany (home country)`, and the CSV and the plain-text copy write the type as `Stay (home country)` or `Passing through (home country)`. The other maps ignore the setting. It is configuration, not data: `db.json` does not change, and removing the variable brings back the old totals. An unknown code is logged once at startup and ignored, so the note under the timeline totals is missing then.
+
 ## Flags
 
 Timeline cards, the country ranking, and the travel-history table use the same flag. The files in `public/images/flags/` are the 4×3 SVGs from [flag-icons](https://github.com/lipis/flag-icons) 7.8.0, one per world-map code, kept in the repository so the page does not fetch them from a network. They are MIT licensed; the notice is `public/images/flags/LICENSE`. A code with no file is shown as the two-letter badge instead.
