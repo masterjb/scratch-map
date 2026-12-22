@@ -20,6 +20,8 @@
 !/utils/visits-compat.js
 !/utils/visits-migrate.js
 !/public/js/history-copy.js
+!/public/js/theme-init.js
+!/public/js/theme-switch.js
 !/public/js/visit-actions.js
 !/public/js/visits-popup.js
 !/public/css/history.css

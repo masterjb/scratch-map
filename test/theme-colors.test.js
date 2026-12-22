@@ -15,7 +15,13 @@ const THEME_FILE = 'public/css/theme.css';
 
 // Files already converted to tokens. The theme work converts the remaining stylesheets and views
 // one by one; each converted file is added here so it cannot slide back.
-const GUARDED_FILES = ['public/css/style.css', 'views/layout.pug', 'views/includes/navbar.pug'];
+const GUARDED_FILES = [
+  'public/css/style.css',
+  'views/layout.pug',
+  'views/includes/navbar.pug',
+  'public/js/theme-init.js',
+  'public/js/theme-switch.js'
+];
 
 // Properties whose value is a colour. Named colours are only looked for here, so words such as
 // `white-space` or `inherit` elsewhere are not mistaken for colours.

@@ -36,6 +36,10 @@ On the first start, an old `{code, year, url}` database is converted in place. T
 - Prettier (`.prettierrc.json`) formats only the fork's own `.js` and `.css` files. `.prettierignore` lists them; upstream files, vendored libraries, views, maps and docs keep their style so upstream merges stay small. Add a new fork-only file to `.prettierignore`.
 - `test/neutral-wording.test.js` fails when a tracked file names a planning tool or a coding assistant, and the `commit-msg` hook in `.githooks/` refuses a commit message that names a planning tool. Both read the word list from `scripts/neutral-terms.js`, where the words are stored as SHA-256 digests. Use neutral wording such as "planning notes" or "project rules". `npm install` (or `yarn install`) points git at `.githooks/` through the `prepare` script; it skips this where there is no `.git`, as in the Docker build.
 
+## Colour theme
+
+Colours come from tokens in `public/css/theme.css` (light and dark variant side by side); the navbar switch stores Auto, Light or Dark in the browser. In upstream files only colour values were swapped for `var(...)` references, and the navbar got the switch, so a merge conflict there is usually a colour value: keep the token. Why and how: `docs/decisions/0001-dark-mode-theming.md`.
+
 ## Merging upstream
 
 ```
@@ -46,7 +50,7 @@ git merge upstream/main
 git push origin main
 ```
 
-New behavior lives in its own files (`utils/visits.js`, `utils/visits-migrate.js`, `utils/visits-compat.js`, `utils/timeline.js`, `controllers/visits.js`, `public/js/visits-popup.js`, `public/css/visits.css`, `public/css/timeline.css`, `views/timeline.pug`, `test/`, `scripts/`, `.githooks/`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`). Upstream files touched on purpose are `utils/database.js`, `controllers/index.js`, `routes/index.js`, `public/js/scratch.js`, `views/map.pug`, `views/includes/navbar.pug`, `package.json`, `yarn.lock`, `README.md`, and `docs/CHANGELOG.md`.
+New behavior lives in its own files (`utils/visits.js`, `utils/visits-migrate.js`, `utils/visits-compat.js`, `utils/timeline.js`, `controllers/visits.js`, `public/js/visits-popup.js`, `public/css/visits.css`, `public/css/timeline.css`, `public/css/theme.css`, `public/js/theme-init.js`, `public/js/theme-switch.js`, `views/timeline.pug`, `test/`, `scripts/`, `.githooks/`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`). Upstream files touched on purpose are `utils/database.js`, `controllers/index.js`, `routes/index.js`, `public/js/scratch.js`, `public/css/style.css`, `views/layout.pug`, `views/map.pug`, `views/includes/navbar.pug`, `package.json`, `yarn.lock`, `README.md`, and `docs/CHANGELOG.md`.
 
 Do not merge upstream `develop`. That branch is an unreleased 1.3 with a different visit shape (`visits[].date` as `MM-DD-YYYY`, database version `1.3`, and no entry `year` or `url`). This fork keeps version `1.2` and uses `visitsSchema: 2`.
 

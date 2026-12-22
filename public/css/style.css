@@ -332,6 +332,44 @@ html, body {
   transform: translateY(-3px) rotate(-45deg);
 }
 
+/* Theme switch (public/js/theme-switch.js): Auto / Light / Dark */
+.navbar ul li.theme-switch {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+}
+.navbar ul li.theme-switch[hidden] {
+  display: none;
+}
+.theme-switch [role="group"] {
+  display: flex;
+  gap: 4px;
+}
+.theme-switch button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  background-color: transparent;
+  color: var(--color-on-navbar);
+  border: 1px solid var(--color-on-navbar);
+  border-radius: 4px;
+  font: inherit;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.theme-switch button:hover {
+  background-color: var(--color-overlay-hover);
+}
+.theme-switch button[aria-pressed="true"] {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.theme-switch button:focus-visible {
+  outline: 2px solid var(--color-navbar-focus);
+  outline-offset: 2px;
+}
+
 @media screen and (max-width: 767px) {
   .navbar-wrapper {
     max-width: 720px;
@@ -359,6 +397,10 @@ html, body {
   .navbar ul li {
     width: 100%;
     text-align: center;
+  }
+  .navbar ul li.theme-switch {
+    justify-content: center;
+    padding: 15px;
   }
   .navbar ul li a {
     padding: 25px;

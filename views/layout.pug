@@ -6,6 +6,10 @@ html
     meta(name='viewport' content='width=device-width, initial-scale=1.0')
     <link rel="icon" type="image/x-icon" href="/images/favicon.ico">
 
+    //- Inline so the stored theme applies before the first paint (public/js/theme-init.js).
+    script
+      include ../public/js/theme-init.js
+
     style
       include ../public/css/theme.css
       include ../public/css/style.css
