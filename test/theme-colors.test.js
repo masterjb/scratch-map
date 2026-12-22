@@ -22,7 +22,9 @@ const GUARDED_FILES = [
   'public/js/theme-init.js',
   'public/js/theme-switch.js',
   'public/css/map.css',
-  'public/css/visits.css'
+  'public/css/visits.css',
+  'public/css/timeline.css',
+  'public/css/history.css'
 ];
 
 // Properties whose value is a colour. Named colours are only looked for here, so words such as
@@ -176,6 +178,16 @@ const PAIRS = [
   ['--color-on-primary', '--color-primary', 4.5],
   ['--color-primary', '--color-card', 3],
   ['--color-control-border', '--color-card', 3],
+  // Timeline and history: cards, notices, emphasis blocks, rank bars, date fields
+  ['--color-text-muted', '--color-page', 4.5],
+  ['--color-text', '--color-card-transit', 4.5],
+  ['--color-text-muted', '--color-card-transit', 4.5],
+  ['--color-transit-border', '--color-card-transit', 3],
+  ['--color-text', '--color-highlight', 4.5],
+  ['--color-on-emphasis', '--color-emphasis', 4.5],
+  ['--color-emphasis', '--color-card', 3],
+  ['--color-bar', '--color-track', 3],
+  ['--color-on-field', '--color-field', 4.5],
   // Map
   ['--map-land', '--map-frame', 3],
   ['--map-scratched', '--map-frame', 3],

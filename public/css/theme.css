@@ -53,6 +53,17 @@
   --color-on-primary: #ffffff;
   --color-danger: #9b2c1a; /* delete action and error text */
 
+  /* Timeline and history */
+  --color-card-border: #d9d6cf; /* card, flag and toggle outlines */
+  --color-card-transit: #f7f6f3; /* card of a passing-through visit */
+  --color-highlight: #f3e6c0; /* tag and notice background */
+  --color-emphasis: #3b3b38; /* year badge, table header, chosen toggle */
+  --color-on-emphasis: #ffffff;
+  --color-bar: #3b3b38; /* rank bar */
+  --color-track: #e4e1da; /* rank bar track */
+  --color-field: #ffffff; /* date fields */
+  --color-on-field: #1f1e1e; /* text typed into a date field */
+
   /* Map areas; scratched against land stays below 3:1 by design (upstream look, gold against grey) */
   --map-land: #cca11f; /* not scratched: area and label box */
   --map-scratched: #c2c2c2;
@@ -93,6 +104,15 @@
     --color-primary: light-dark(#2f6b10, #3a7a1c);
     --color-on-primary: light-dark(#ffffff, #ffffff);
     --color-danger: light-dark(#9b2c1a, #f0907c);
+    --color-card-border: light-dark(#d9d6cf, #34363a);
+    --color-card-transit: light-dark(#f7f6f3, #26272a);
+    --color-highlight: light-dark(#f3e6c0, #4a3f1c);
+    --color-emphasis: light-dark(#3b3b38, #6a6d73);
+    --color-on-emphasis: light-dark(#ffffff, #f2f2f0);
+    --color-bar: light-dark(#3b3b38, #b5b5ae);
+    --color-track: light-dark(#e4e1da, #2a2b2e);
+    --color-field: light-dark(#ffffff, #1e1f22);
+    --color-on-field: light-dark(#1f1e1e, #e6e6e3);
     --map-land: light-dark(#cca11f, #b8962e);
     --map-scratched: light-dark(#c2c2c2, #82848a);
     --map-hover: light-dark(#8f8f8f, #a6a8ad);
