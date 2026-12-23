@@ -127,7 +127,9 @@ test('home heading still shrinks only below 768px', () => {
 
 test('navbar holds nine links measured for the 1280px row', () => {
   const pug = read('views/includes/navbar.pug');
-  const list = pug.slice(pug.indexOf('      ul\n'), pug.indexOf('      button.nav-toggle'));
+  const start = pug.indexOf('      ul#nav-menu\n');
+  assert.ok(start > -1, 'navbar list not found');
+  const list = pug.slice(start, pug.indexOf('  script(', start));
   assert.ok(list.length > 0, 'navbar list not found');
   assert.equal((list.match(/a\(href=/g) || []).length, 9, 'new link: re-measure the row (see the header)');
   assert.equal((list.match(/li\.theme-switch/g) || []).length, 1);

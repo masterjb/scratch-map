@@ -213,7 +213,7 @@ describe('countries page', () => {
       assert.match(image, /height="32"/);
     }
     const sources = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((match) => match[1]);
-    assert.deepEqual(sources, ['/js/theme-switch.js']);
+    assert.deepEqual(sources, ['/js/nav-menu.js', '/js/theme-switch.js']);
     const history = await (await fetch(`${app.base}/history`)).text();
     assert.match(history, /history-copy\.js/);
     const count = (text) => (text.match(/<script/g) || []).length;
