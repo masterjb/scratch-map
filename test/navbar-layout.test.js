@@ -7,7 +7,14 @@
 // with 20px side padding the nine links plus the switch were 1037 px wide, the logo 254 px, the
 // container padding 30 px, so the page overflowed below about 1336 px. With 12px side padding the
 // row is about 893 px and the page needs about 1192 px; at 1280 px about 70 px are left.
-// A new link, a longer label or a wider switch: re-measure and move the breakpoint.
+//
+// Re-measured 2026-12-23 (plan 05-01) with the face Chrome actually drew (CSS.getPlatformFontsForNode):
+// default stack rendered as Liberation Sans Bold, row 893 px, page needs 1177 px; navbar forced to
+// DejaVu Sans Bold, row 951 px, page needs 1235 px, no overflow at 1280 px. DejaVu Sans is the upper
+// bound because it is wider than Lucida Grande (macOS) and Helvetica or Arial (Windows); the body font
+// size is fixed at 14px, so a larger browser default size does not widen the row. Rule: breakpoint =
+// max(1280, next multiple of 16 above the wide-font width plus 16) = max(1280, 1264) = 1280.
+// A new link, a longer label or a wider switch: re-measure both fonts and move the breakpoint.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

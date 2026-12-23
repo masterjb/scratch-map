@@ -371,7 +371,9 @@ html, body {
 }
 
 /* Menu button below 1280px: the non-wrapping row of logo, nine links and theme switch needs about
-   1192px (measured, see test/navbar-layout.test.js); re-measure when a link is added. */
+   1177px in the default font and 1235px in DejaVu Sans, which is wider than Lucida Grande, so the
+   row fits at 1280px on macOS too (measured, see test/navbar-layout.test.js); re-measure when a
+   link is added. */
 @media screen and (max-width: 1279px) {
   .nav-toggle{
     display: block;

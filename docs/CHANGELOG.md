@@ -19,6 +19,12 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Fixed
+- Navbar menu button below 1280 px: named "Menu" for screen readers, announces open or closed, and Tab goes from it into the open menu
+- No line under the navbar while the menu is closed
+- The menu opens without sliding when the system asks for reduced motion, and its colours fade again on a theme change
+- Menu button breakpoint checked with a wider font than Lucida Grande: the row fits at 1280 px, the breakpoint stays
+
 ### Planned
 - Authentication
   - Local
