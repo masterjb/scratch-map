@@ -11,6 +11,7 @@
 !/controllers/history.js
 !/controllers/visits.js
 !/utils/backup.js
+!/utils/countries.js
 !/utils/days.js
 !/utils/flags.js
 !/utils/history.js
