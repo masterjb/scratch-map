@@ -26,6 +26,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ### Fixed
 - Navbar no longer overflows between 768 and 1280 px: tighter link spacing, menu button below 1280 px
+- The closed navbar menu below 1280 px no longer takes keyboard focus
 
 ### Planned
 - Authentication
