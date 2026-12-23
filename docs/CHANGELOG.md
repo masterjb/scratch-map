@@ -6,6 +6,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - [README](../README.md)
   - Changes
     - [Unreleased](#unreleased---tbd)
+    - [1.2.8](#128---2026-12-23)
     - [1.2.7](#127---2026-12-22)
     - [1.2.6](#126---2026-12-22)
     - [1.2.5](#125---2026-12-22)
@@ -18,6 +19,14 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Planned
+- Authentication
+  - Local
+  - OAuth2
+- Full date-picker rather than just "Year"
+
+## [1.2.8] - 2026-12-23
+
 ### Added
 - Countries overview at `/countries`: every world map country A to Z as a flag grid
   - Visited countries in full colour with a check mark, the others dimmed; the home country counts as visited
@@ -27,12 +36,6 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 ### Fixed
 - Navbar no longer overflows between 768 and 1280 px: tighter link spacing, menu button below 1280 px
 - The closed navbar menu below 1280 px no longer takes keyboard focus
-
-### Planned
-- Authentication
-  - Local
-  - OAuth2
-- Full date-picker rather than just "Year"
 
 ## [1.2.7] - 2026-12-22
 
