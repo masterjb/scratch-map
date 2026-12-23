@@ -85,6 +85,30 @@ test('navbar collapses below 1280px', () => {
   assert.deepEqual(navbarAt767, [], 'no navbar rule may stay in a 767px block');
 });
 
+// The closed menu is only clipped (max-height 0), so without visibility hidden its links and the
+// theme switch stay in the tab order below 1280px. visibility transitions discretely: with the same
+// duration as max-height it turns visible at once on open and hidden only after the close slide.
+test('closed collapsed menu is hidden from focus', () => {
+  const media = only(navbarMedia(), '@media block that styles `.nav-toggle`');
+  const closed = only(
+    all.filter((r) => r.media === media && r.selector === '.navbar ul'),
+    '`.navbar ul` rule in the collapse block'
+  );
+  assert.equal(declaration(closed, 'visibility'), 'hidden');
+  const transition = (declaration(closed, 'transition') || '').split(',').map((part) => part.trim());
+  assert.ok(transition.includes('max-height .3s'), `transition must animate max-height: ${transition}`);
+  assert.ok(transition.includes('visibility .3s'), `transition must delay visibility: ${transition}`);
+  const open = only(
+    all.filter((r) => r.media === media && r.selector === '.navbar ul.open'),
+    '`.navbar ul.open` rule in the collapse block'
+  );
+  assert.equal(declaration(open, 'visibility'), 'visible');
+  const desktop = all.filter(
+    (r) => r.media === null && r.selector === '.navbar ul' && declaration(r, 'visibility') !== undefined
+  );
+  assert.deepEqual(desktop, [], 'the desktop row must not set visibility');
+});
+
 test('collapsed wrapper is not narrowed', () => {
   const narrowed = all.filter(
     (r) => r.media && r.selector === '.navbar-wrapper' && declaration(r, 'max-width') !== undefined

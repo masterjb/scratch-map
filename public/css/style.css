@@ -391,7 +391,11 @@ html, body {
     background-color: var(--color-navbar-menu);
     max-height: 0;
     overflow: hidden;
-    transition: .3s;
+    /* Clipping alone leaves the closed links in the tab order and the accessibility tree.
+       visibility transitions discretely, so with the same .3s it turns visible at once on open
+       and hidden only after the close slide (display: none would drop the slide). */
+    visibility: hidden;
+    transition: max-height .3s, visibility .3s;
   }
   .navbar ul li {
     width: 100%;
@@ -410,6 +414,7 @@ html, body {
   .navbar ul.open {
     max-height: 100vh;
     overflow: visible;
+    visibility: visible;
   }
 }
 
