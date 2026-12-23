@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 
 import { buildCountryOverview, COUNTRY_FILTERS, resolveCountryFilter } from '../utils/countries.js';
 import { worldCodes } from '../utils/home.js';
+import { startApp } from './helpers.js';
 
 const TOTAL = Object.keys(worldCodes()).length;
 
@@ -109,5 +110,128 @@ describe('buildCountryOverview', () => {
     }
     assert.equal(resolveCountryFilter('visited'), 'visited');
     assert.equal(resolveCountryFilter('not-yet'), 'not-yet');
+  });
+});
+
+describe('countries page', () => {
+  const db = {
+    version: '1.2',
+    visitsSchema: 2,
+    scratched: {
+      world: [
+        { code: 'de', visits: [{ id: 'de', year: '2020', start: '2020-03-01', end: '2020-03-05', url: '' }] },
+        { code: 'FR', visits: [{ id: 'fr', year: '2020', url: '' }] }
+      ]
+    }
+  };
+  let app;
+  let empty;
+
+  before(async () => {
+    app = await startApp({ db, env: { HOME_COUNTRY: 'DE' } });
+    empty = await startApp();
+  });
+
+  after(async () => {
+    await app?.cleanup();
+    await empty?.cleanup();
+  });
+
+  async function page(base, query = '') {
+    const response = await fetch(`${base}/countries${query}`);
+    assert.equal(response.status, 200, query);
+    return response.text();
+  }
+
+  function cards(html) {
+    return [...html.matchAll(/<li class="country-card ([^"]+)">([\s\S]*?)<\/li>/g)].map((match) => ({
+      state: match[1],
+      body: match[2]
+    }));
+  }
+
+  function card(html, name) {
+    return cards(html).find((item) => item.body.includes(`<span class="country-card-name">${name}</span>`));
+  }
+
+  test('countries page lists every country with counter and filters', async () => {
+    const html = await page(app.base);
+    assert.match(html, /<title id="title">Countries<\/title>/);
+    assert.match(html, /<h1 id="title">Countries<\/h1>/);
+    assert.match(html, /2 of 213 visited/);
+    assert.equal(cards(html).length, 213);
+    assert.match(html, /href="\/countries"/);
+    assert.match(html, /href="\/countries\?show=visited"/);
+    assert.match(html, /href="\/countries\?show=not-yet"/);
+    const visited = cards(await page(app.base, '?show=visited'));
+    assert.equal(visited.length, 2);
+    assert.equal(cards(await page(app.base, '?show=not-yet')).length, 211);
+  });
+
+  test('each filter link marks itself active', async () => {
+    const expected = { '': 'All', '?show=visited': 'Visited', '?show=not-yet': 'Not yet', '?show=nope': 'All' };
+    for (const [query, label] of Object.entries(expected)) {
+      const html = await page(app.base, query);
+      const current = [
+        ...html.matchAll(/<a class="countries-toggle active"[^>]*aria-current="page"[^>]*>([^<]+)<\/a>/g)
+      ];
+      assert.deepEqual(
+        current.map((match) => match[1]),
+        [label],
+        query
+      );
+      assert.match(html, /2 of 213 visited/, query);
+    }
+  });
+
+  test('visited and not yet entries are marked', async () => {
+    const html = await page(app.base);
+    const germany = card(html, 'Germany');
+    const france = card(html, 'France');
+    const spain = card(html, 'Spain');
+    assert.equal(germany.state, 'country-visited');
+    assert.equal(france.state, 'country-visited');
+    assert.equal(spain.state, 'country-not-yet');
+    for (const visited of [germany, france]) {
+      assert.match(visited.body, /class="country-check" aria-hidden="true"/);
+      assert.match(visited.body, /<span class="visually-hidden">Visited<\/span>/);
+    }
+    assert.doesNotMatch(spain.body, /country-check|Visited/);
+    assert.match(germany.body, /<span class="country-tag">Home<\/span>/);
+    assert.doesNotMatch(france.body, /country-tag/);
+    assert.equal((html.match(/class="country-tag"/g) || []).length, 1);
+  });
+
+  test('flags load lazily and the page has no script of its own', async () => {
+    const html = await page(app.base);
+    const images = html.match(/<img [^>]*>/g) || [];
+    assert.equal(images.length, 213);
+    for (const image of images) {
+      assert.match(image, /loading="lazy"/);
+      assert.match(image, /alt=""/);
+      assert.match(image, /width="48"/);
+      assert.match(image, /height="32"/);
+    }
+    const sources = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(sources, ['/js/theme-switch.js']);
+    const history = await (await fetch(`${app.base}/history`)).text();
+    assert.match(history, /history-copy\.js/);
+    const count = (text) => (text.match(/<script/g) || []).length;
+    assert.equal(count(html), count(history) - 1);
+  });
+
+  test('empty visited filter says no countries visited yet', async () => {
+    const html = await page(empty.base, '?show=visited');
+    assert.match(html, /0 of 213 visited/);
+    assert.match(html, /No countries visited yet\./);
+    assert.equal(cards(html).length, 0);
+    assert.equal(cards(await page(empty.base)).length, 213);
+  });
+
+  test('navbar links to countries', async () => {
+    for (const path of ['/', '/countries']) {
+      const html = await (await fetch(`${app.base}${path}`)).text();
+      assert.match(html, /<a href="\/history">History<\/a><\/li><li><a href="\/countries">Countries<\/a>/, path);
+    }
   });
 });

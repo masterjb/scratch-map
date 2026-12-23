@@ -1,0 +1,32 @@
+extends layout
+
+block content
+  link(rel='stylesheet', href='/css/countries.css')
+
+  main.countries-page
+    h1#title Countries
+    p.countries-counter #{visitedCount} of #{total} visited
+
+    nav.countries-filter(aria-label='Filter')
+      each link in filters
+        a.countries-toggle(href=link.href class={active: link.active} aria-current=link.active ? 'page' : undefined)= link.label
+
+    if countries.length === 0
+      p.countries-empty= show === 'not-yet' ? 'Every country visited.' : 'No countries visited yet.'
+    else
+      ul.country-grid
+        each country in countries
+          li.country-card(class=country.visited ? 'country-visited' : 'country-not-yet')
+            span.country-flag(aria-hidden='true')
+              if country.flag
+                img(src=country.flag alt='' width='48' height='32' loading='lazy' decoding='async')
+              else
+                span.country-flag-code= country.code
+            span.country-card-name= country.name
+            if country.visited
+              span.country-check(aria-hidden='true')
+                svg(viewBox='0 0 16 16' width='16' height='16' focusable='false')
+                  path(d='M3 8.5l3 3 7-7' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round')
+              span.visually-hidden Visited
+            if country.home
+              span.country-tag Home

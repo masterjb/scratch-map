@@ -8,6 +8,7 @@
 !/eslint.config.js
 !/scripts/**/*.js
 !/test/**/*.js
+!/controllers/countries.js
 !/controllers/history.js
 !/controllers/visits.js
 !/utils/backup.js
@@ -26,6 +27,7 @@
 !/public/js/theme-switch.js
 !/public/js/visit-actions.js
 !/public/js/visits-popup.js
+!/public/css/countries.css
 !/public/css/history.css
 !/public/css/theme.css
 !/public/css/timeline.css
