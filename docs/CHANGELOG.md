@@ -18,6 +18,12 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 
 ## [Unreleased] - TBD
 
+### Added
+- Countries overview at `/countries`: every world map country A to Z as a flag grid
+  - Visited countries in full colour with a check mark, the others dimmed; the home country counts as visited
+  - Counter "N of 213 visited" and the filters All, Visited and Not yet, without JavaScript
+  - See [VISITS](./VISITS.md#countries-overview)
+
 ### Planned
 - Authentication
   - Local
