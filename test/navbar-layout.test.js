@@ -85,28 +85,82 @@ test('navbar collapses below 1280px', () => {
   assert.deepEqual(navbarAt767, [], 'no navbar rule may stay in a 767px block');
 });
 
-// The closed menu is only clipped (max-height 0), so without visibility hidden its links and the
-// theme switch stay in the tab order below 1280px. visibility transitions discretely: with the same
-// duration as max-height it turns visible at once on open and hidden only after the close slide.
-test('closed collapsed menu is hidden from focus', () => {
+// A transition list as Map(property -> duration in ms). Accepts ".3s", "0.3s" and "300ms"; easing
+// and delay after the duration are ignored, so equivalent CSS does not fail the tests.
+function transitions(value) {
+  const found = new Map();
+  for (const part of (value || '').split(',')) {
+    const [property, duration] = part.trim().split(/\s+/);
+    const match = /^(\d*\.?\d+)(ms|s)$/.exec(duration || '');
+    if (property && match) found.set(property, Number(match[1]) * (match[2] === 's' ? 1000 : 1));
+  }
+  return found;
+}
+
+test('transition durations parse in ms whatever the spelling', () => {
+  for (const spelling of ['.3s', '0.3s', '300ms', '.3s ease-in']) {
+    assert.equal(transitions(`max-height ${spelling}`).get('max-height'), 300, spelling);
+  }
+  assert.deepEqual(
+    [...transitions('max-height .3s, visibility 1s').entries()],
+    [
+      ['max-height', 300],
+      ['visibility', 1000]
+    ]
+  );
+});
+
+const collapseRule = (selector) => {
   const media = only(navbarMedia(), '@media block that styles `.nav-toggle`');
-  const closed = only(
-    all.filter((r) => r.media === media && r.selector === '.navbar ul'),
-    '`.navbar ul` rule in the collapse block'
+  return only(
+    all.filter((r) => r.media === media && r.selector === selector),
+    `\`${selector}\` rule in the collapse block`
   );
+};
+
+// The closed menu is only clipped (max-height 0), so without visibility hidden its links and the
+// theme switch stay in the tab order below the breakpoint. visibility transitions discretely: when
+// it lasts at least as long as max-height it turns visible at once on open and hidden only after the
+// close slide. Background and border fade with the theme switch like the rest of the page.
+test('closed collapsed menu is hidden from focus', () => {
+  const closed = collapseRule('.navbar ul');
   assert.equal(declaration(closed, 'visibility'), 'hidden');
-  const transition = (declaration(closed, 'transition') || '').split(',').map((part) => part.trim());
-  assert.ok(transition.includes('max-height .3s'), `transition must animate max-height: ${transition}`);
-  assert.ok(transition.includes('visibility .3s'), `transition must delay visibility: ${transition}`);
-  const open = only(
-    all.filter((r) => r.media === media && r.selector === '.navbar ul.open'),
-    '`.navbar ul.open` rule in the collapse block'
+  const transition = transitions(declaration(closed, 'transition'));
+  for (const property of ['max-height', 'visibility', 'background-color', 'border-color']) {
+    assert.ok(transition.has(property), `transition must name ${property}: ${declaration(closed, 'transition')}`);
+  }
+  assert.ok(
+    transition.get('visibility') >= transition.get('max-height'),
+    'visibility must not end before the close slide, or hidden links stay focusable while it runs'
   );
-  assert.equal(declaration(open, 'visibility'), 'visible');
+  assert.equal(declaration(collapseRule('.navbar ul.open'), 'visibility'), 'visible');
   const desktop = all.filter(
     (r) => r.media === null && r.selector === '.navbar ul' && declaration(r, 'visibility') !== undefined
   );
   assert.deepEqual(desktop, [], 'the desktop row must not set visibility');
+});
+
+test('only the open menu draws its top border', () => {
+  assert.equal(
+    declaration(collapseRule('.navbar ul'), 'border-top'),
+    undefined,
+    'closed menu: no line under the navbar'
+  );
+  assert.equal(declaration(collapseRule('.navbar ul.open'), 'border-top'), '1px solid var(--color-navbar-menu)');
+});
+
+// Under reduced motion the slide stops: max-height and visibility switch together, so no hidden
+// link stays focusable during a slide. No max-width in that block, so a moved breakpoint cannot leave
+// a band that still slides; the desktop row has no transition, so the rule changes nothing there.
+// Both selectors are `.navbar ul`, so the block must come after the collapse block to win.
+test('menu slide stops under reduced motion', () => {
+  const reduced = only(
+    all.filter((r) => r.media?.includes('prefers-reduced-motion: reduce') && r.selector === '.navbar ul'),
+    '`.navbar ul` rule under prefers-reduced-motion'
+  );
+  assert.equal(declaration(reduced, 'transition'), 'none');
+  assert.doesNotMatch(reduced.media, /max-width/);
+  assert.ok(all.indexOf(reduced) > all.indexOf(collapseRule('.navbar ul')), 'must come after the collapse block');
 });
 
 test('collapsed wrapper is not narrowed', () => {
