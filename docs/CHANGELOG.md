@@ -24,6 +24,9 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - Counter "N of 213 visited" and the filters All, Visited and Not yet, without JavaScript
   - See [VISITS](./VISITS.md#countries-overview)
 
+### Fixed
+- Navbar no longer overflows between 768 and 1280 px: tighter link spacing, menu button below 1280 px
+
 ### Planned
 - Authentication
   - Local
