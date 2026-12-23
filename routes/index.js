@@ -16,11 +16,13 @@ import {
   deleteVisit
 } from '../controllers/visits.js';
 import { getHistory, getHistoryCsv } from '../controllers/history.js';
+import { getCountries } from '../controllers/countries.js';
 
 router.get('/', getHome);
 router.get('/timeline', getTimeline);
 router.get('/history.csv', getHistoryCsv);
 router.get('/history', getHistory);
+router.get('/countries', getCountries);
 router.get('/map/:mapType', getMap);
 if (global.ENABLE_SHARE) router.get('/view/:mapType', getView);
 router.post('/scratch', postScratch);

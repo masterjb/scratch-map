@@ -288,7 +288,7 @@ html, body {
 }
 .navbar ul li a {
   color: var(--color-on-navbar);
-  padding: 20px;
+  padding: 20px 12px;
   display: block;
   text-decoration: none;
   text-transform: uppercase;
@@ -370,10 +370,9 @@ html, body {
   outline-offset: 2px;
 }
 
-@media screen and (max-width: 767px) {
-  .navbar-wrapper {
-    max-width: 720px;
-  }
+/* Menu button below 1280px: the non-wrapping row of logo, nine links and theme switch needs about
+   1192px (measured, see test/navbar-layout.test.js); re-measure when a link is added. */
+@media screen and (max-width: 1279px) {
   .nav-toggle{
     display: block;
   }
@@ -392,7 +391,11 @@ html, body {
     background-color: var(--color-navbar-menu);
     max-height: 0;
     overflow: hidden;
-    transition: .3s;
+    /* Clipping alone leaves the closed links in the tab order and the accessibility tree.
+       visibility transitions discretely, so with the same .3s it turns visible at once on open
+       and hidden only after the close slide (display: none would drop the slide). */
+    visibility: hidden;
+    transition: max-height .3s, visibility .3s;
   }
   .navbar ul li {
     width: 100%;
@@ -411,7 +414,11 @@ html, body {
   .navbar ul.open {
     max-height: 100vh;
     overflow: visible;
+    visibility: visible;
   }
+}
+
+@media screen and (max-width: 767px) {
   .intro-area h2 {
     font-size: 36px;
     margin-bottom: 15px;
