@@ -39,6 +39,24 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+// The href for a visit's photo link, or '' when there is no safe link. Stored urls are HTML-encoded
+// by sanitizeInput on the server (utils/visits.js), so exactly those entities are decoded first
+// (`&amp;` last, so `&amp;quot;` stays text), as the edit form does; escaping the stored value again
+// would turn `&#x2F;` into `&amp;#x2F;` and break every link. Hand-edited db.json urls can be raw.
+// Only http and https count as photo links: anything else (javascript:, data:) is not rendered.
+// The server-side twin for the timeline is visitLinkUrl in utils/visits.js.
+function visitLinkHref(url) {
+  const decoded = String(url ?? '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&#x2F;/gi, '/')
+    .replace(/&amp;/g, '&')
+    .trim();
+  return /^https?:\/\//i.test(decoded) ? escapeHtml(decoded) : '';
+}
+
 function formatRange(visit) {
   if (!visit || !visit.start) return 'undated';
   if (!visit.end || visit.end === visit.start) return visit.start;
@@ -89,7 +107,8 @@ function renderVisitRows(visits) {
 
   return visits
     .map((visit) => {
-      const link = visit.url ? `<a href="${visit.url}" target="_blank" rel="noopener noreferrer">Photos</a>` : '';
+      const href = visitLinkHref(visit.url);
+      const link = href ? `<a href="${href}" target="_blank" rel="noopener noreferrer">Photos</a>` : '';
       const comment = visit.comment ? `<span class="visit-comment">${escapeHtml(visit.comment)}</span>` : '';
       const typeClass = visit.type === 'transit' ? 'visit-type-transit' : 'visit-type-stay';
       return (
