@@ -6,6 +6,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - [README](../README.md)
   - Changes
     - [Unreleased](#unreleased---tbd)
+    - [1.2.9](#129---2026-12-24)
     - [1.2.8](#128---2026-12-23)
     - [1.2.7](#127---2026-12-22)
     - [1.2.6](#126---2026-12-22)
@@ -18,6 +19,14 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
     - [1.1.12](#1112---2023-11-23)
 
 ## [Unreleased] - TBD
+
+### Planned
+- Authentication
+  - Local
+  - OAuth2
+- Full date-picker rather than just "Year"
+
+## [1.2.9] - 2026-12-24
 
 ### Fixed
 - Navbar menu button below 1280 px: named "Menu" for screen readers, announces open or closed, and Tab goes from it into the open menu
@@ -33,12 +42,6 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 ### Changed
 - Dialogs and toasts: the keyboard focus ring on buttons and fields follows the theme (a gap, then a ring in the text colour, like the visits popup) instead of SweetAlert2's blue or button-coloured ring
 - Dialogs: Cancel buttons have an outline, so they stand out from the dark dialog background
-
-### Planned
-- Authentication
-  - Local
-  - OAuth2
-- Full date-picker rather than just "Year"
 
 ## [1.2.8] - 2026-12-23
 
