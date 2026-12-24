@@ -1,6 +1,6 @@
 import { mergedInclusiveDays } from './days.js';
 import { isHomeCode, normalizeCode } from './home.js';
-import { compareVisits, formatDateRange, isTransit, parseISODate, visitTypeLabel } from './visits.js';
+import { compareVisits, formatDateRange, isTransit, parseISODate, visitLinkUrl, visitTypeLabel } from './visits.js';
 
 // Inclusive day count. A start date with no end date is one day.
 export function visitDurationDays(visit) {
@@ -88,6 +88,8 @@ export function buildTimeline(entries, names = {}, order = 'newest', { home = ''
         start: visit.start || '',
         end: visit.end || '',
         url: visit.url || '',
+        // The photo link the page may render: http(s) only, decoded once (see visitLinkUrl).
+        href: visitLinkUrl(visit.url),
         type: transit ? 'transit' : 'stay',
         typeLabel: visitTypeLabel(visit && visit.type),
         transit,
