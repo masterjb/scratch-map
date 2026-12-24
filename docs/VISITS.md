@@ -92,7 +92,7 @@ The travel history keeps home-country visits, because a form may ask for them. T
 
 ## Countries overview
 
-`/countries` lists every country of the world map (`utils/codes/world.json`, 213 today) from A to Z as a grid of flags, with a counter such as `12 of 213 visited` above it. A country is visited when it is scratched on the world map; its flag is in full colour with a check mark. The others show a grey, dimmed flag, and their name stays fully readable. The home country is not left out here: when it is scratched it counts as visited and carries a Home tag, and when it is not scratched it stays not visited. The links All, Visited and Not yet filter the grid (`/countries`, `/countries?show=visited`, `/countries?show=not-yet`); any other `show` value shows all. The page needs no JavaScript and changes no data.
+`/countries` lists every country of the world map (`utils/codes/world.json`, 213 today) from A to Z as a grid of flags, with a counter such as `12 of 213 visited` above it. A country is visited when it is scratched on the world map; its flag is in full colour with a check mark. The others show a grey, dimmed flag, and their name stays fully readable. The home country is not left out here: it always carries a Home tag, and it counts as visited when it is scratched; when it is not scratched it stays not visited. The links All, Visited and Not yet filter the grid (`/countries`, `/countries?show=visited`, `/countries?show=not-yet`); any other `show` value shows all. The page needs no JavaScript and changes no data.
 
 ## Flags
 
