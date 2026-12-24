@@ -294,3 +294,65 @@ test('comments are stored as text and escaped on every page', async () => {
     await app.cleanup();
   }
 });
+
+test('a visit stored under a padded code can be added, edited and deleted', async () => {
+  // Older or hand-edited data may store ` fr `; the API looks entries up through normalizeCode
+  // and never rewrites the stored code.
+  const db = {
+    version: '1.2',
+    visitsSchema: 2,
+    scratched: {
+      world: [
+        {
+          code: ' fr ',
+          year: '2019',
+          url: '',
+          visits: [
+            { id: 'fr-one', year: '2019', start: '2019-06-01', end: '2019-06-05', url: '' },
+            { id: 'fr-two', year: '2020', start: '2020-06-01', end: '2020-06-05', url: '' }
+          ]
+        }
+      ]
+    }
+  };
+  const app = await startApp({ db });
+  try {
+    const listed = await fetch(`${app.base}/api/visits/world/FR`);
+    assert.equal((await listed.json()).visits.length, 2);
+
+    const added = await postVisit(app.base, 'world', 'FR', { year: '2021', url: '' });
+    assert.equal(added.status, 200);
+    assert.equal(added.body.entry.code, ' fr ');
+    assert.equal(added.body.entry.visits.length, 3);
+    let stored = await readDb(app.dir);
+    assert.equal(stored.scratched.world.length, 1, 'adding must not create a second entry for France');
+    assert.equal(stored.scratched.world[0].code, ' fr ');
+
+    const edited = await fetch(`${app.base}/api/visits/world/FR/fr-one`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start: '2019-07-01', end: '2019-07-04', url: '' })
+    });
+    assert.equal(edited.status, 200);
+    stored = await readDb(app.dir);
+    assert.equal(stored.scratched.world[0].code, ' fr ');
+    assert.equal(stored.scratched.world[0].visits.find((visit) => visit.id === 'fr-one').start, '2019-07-01');
+
+    const addedId = added.body.entry.visits.find((visit) => visit.year === '2021').id;
+    for (const id of ['fr-two', addedId]) {
+      const removed = await fetch(`${app.base}/api/visits/world/FR/${id}`, { method: 'DELETE' });
+      assert.equal(removed.status, 200, id);
+      assert.equal((await removed.json()).removed, false);
+    }
+    stored = await readDb(app.dir);
+    assert.equal(stored.scratched.world[0].code, ' fr ');
+
+    const last = await fetch(`${app.base}/api/visits/world/FR/fr-one`, { method: 'DELETE' });
+    assert.equal(last.status, 200);
+    assert.equal((await last.json()).removed, true);
+    stored = await readDb(app.dir);
+    assert.equal(stored.scratched.world.length, 0);
+  } finally {
+    await app.cleanup();
+  }
+});

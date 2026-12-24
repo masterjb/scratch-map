@@ -8,9 +8,10 @@
 //
 // Only world map codes count (utils/codes/world.json): the flags and HOME_COUNTRY exist for the
 // world map only, and a stored code that is not on that map has no place in the grid. Stored codes
-// are compared upper-cased, so older or hand-edited data in any case is still found.
+// are compared through normalizeCode, so older or hand-edited data in any case or with spaces is
+// still found.
 import { flagSrc } from './flags.js';
-import { isHomeCode, worldCodes } from './home.js';
+import { isHomeCode, normalizeCode, worldCodes } from './home.js';
 
 export const COUNTRY_FILTERS = ['all', 'visited', 'not-yet'];
 
@@ -22,7 +23,8 @@ export function resolveCountryFilter(value) {
 export function buildCountryOverview(scratched, { home = '', show = 'all', names = worldCodes() } = {}) {
   const visitedCodes = new Set();
   for (const entry of Array.isArray(scratched) ? scratched : []) {
-    if (entry && typeof entry.code === 'string' && entry.code !== '') visitedCodes.add(entry.code.toUpperCase());
+    const code = normalizeCode(entry && entry.code);
+    if (code !== '') visitedCodes.add(code);
   }
 
   const all = Object.entries(names)

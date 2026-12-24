@@ -45,6 +45,15 @@ describe('buildCountryOverview', () => {
     assert.equal(overview.total, 213);
   });
 
+  test('a padded stored code counts as visited', () => {
+    // Stored codes from older or hand-edited data may carry spaces; utils/home.js normalizeCode
+    // makes ` fr ` the same country as FR, as on the timeline and the history.
+    const overview = buildCountryOverview([{ code: ' fr ' }, { code: 'DE ' }]);
+    const visited = overview.countries.filter((country) => country.visited).map((country) => country.code);
+    assert.deepEqual(visited, ['FR', 'DE']);
+    assert.equal(overview.visitedCount, 2);
+  });
+
   test('no scratched list means nothing visited', () => {
     for (const scratched of [[], undefined, null, [null, {}, { code: 7 }, { code: '' }]]) {
       const overview = buildCountryOverview(scratched);

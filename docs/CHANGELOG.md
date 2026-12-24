@@ -24,6 +24,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 - No line under the navbar while the menu is closed
 - The menu opens without sliding when the system asks for reduced motion, and its colours fade again on a theme change
 - Menu button breakpoint checked with a wider font than Lucida Grande: the row fits at 1280 px, the breakpoint stays
+- A country stored with spaces around its code (for example ` fr ` in older or hand-edited data) is shown visited on /countries, and its visits can be added, edited and deleted; adding one no longer creates a second entry for the same country
 
 ### Planned
 - Authentication

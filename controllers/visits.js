@@ -1,7 +1,7 @@
 import { writeBackup } from '../utils/backup.js';
 import { validTypes, getConnection, getDatabaseFile } from '../utils/database.js';
 import { mapLabel, resolveMapType } from '../utils/maps.js';
-import { homeCountryName } from '../utils/home.js';
+import { homeCountryName, normalizeCode } from '../utils/home.js';
 import { buildTimeline, rankCountries, timelineStats } from '../utils/timeline.js';
 import { compareVisits, createVisit, refreshMirror, sanitizeInput, validateVisitInput } from '../utils/visits.js';
 
@@ -153,7 +153,7 @@ export const deleteVisit = (req, res) => {
   }
 
   const scratched = getConnection().data.scratched[located.type];
-  const entryIndex = scratched.findIndex((item) => item.code && item.code.toUpperCase() === located.code);
+  const entryIndex = scratched.findIndex((item) => normalizeCode(item.code) === located.code);
   if (entryIndex === -1 || !Array.isArray(scratched[entryIndex].visits)) {
     return res.status(422).json({ status: 422, message: 'Visit not found' });
   }
@@ -195,7 +195,7 @@ function sortStoredVisits(entry) {
 
 function locateCountry(req, res) {
   const type = req.params.mapType;
-  const code = typeof req.params.code === 'string' ? req.params.code.toUpperCase() : '';
+  const code = normalizeCode(req.params.code);
 
   if (typeof type !== 'string' || !validTypes.includes(type)) {
     res.status(422).json({ status: 422, message: 'Invalid object type' });
@@ -209,9 +209,11 @@ function locateCountry(req, res) {
   return { type, code };
 }
 
+// Stored codes from older or hand-edited data may differ in case or carry spaces (` fr `);
+// normalizeCode makes them the same country as the URL code, and the stored code is never rewritten.
 function findEntry(type, code) {
   const scratched = getConnection().data.scratched[type] || [];
-  return scratched.find((item) => item.code && item.code.toUpperCase() === code) || null;
+  return scratched.find((item) => normalizeCode(item.code) === code) || null;
 }
 
 function isVisitId(id) {
