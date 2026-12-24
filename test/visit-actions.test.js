@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-import { sanitizeInput } from '../utils/visits.js';
+import { sanitizeInput, validateVisitInput, visitLinkUrl } from '../utils/visits.js';
 
 function loadActions() {
   const code = readFileSync(new URL('../public/js/visit-actions.js', import.meta.url), 'utf8');
@@ -140,4 +140,42 @@ test('visit links render only http(s) urls, escaped once', () => {
   assert.equal(actions.visitLinkHref('java&#x73;cript:alert(1)'), '');
   assert.equal(actions.visitLinkHref(''), '');
   assert.equal(actions.visitLinkHref(undefined), '');
+});
+
+test('every photo link the API accepts renders, every refused one stays hidden', () => {
+  const actions = loadActions();
+  const accepted = [
+    'http://example.com/a',
+    'https://example.com/a',
+    'ftp://nas.example/trip',
+    'FTP://nas.example/trip',
+    'HTTPS://example.com/a'
+  ];
+  for (const url of accepted) {
+    assert.equal(validateVisitInput({ year: '2019', url }).ok, true, `the API accepts ${url}`);
+    const stored = sanitizeInput(url);
+    assert.notEqual(visitLinkUrl(stored), '', `timeline link for ${url}`);
+    assert.notEqual(actions.visitLinkHref(stored), '', `popup link for ${url}`);
+  }
+  const row = actions.renderVisitRows([
+    {
+      id: 'v',
+      year: '2019',
+      start: '',
+      end: '',
+      url: sanitizeInput('ftp://nas.example/trip'),
+      type: 'stay',
+      comment: ''
+    }
+  ]);
+  assert.match(row, /href="ftp:\/\/nas\.example\/trip"/);
+
+  const refused = ['javascript:alert(1)', 'data:text/html,x', 'mailto:a@example.com', 'file:///etc/passwd'];
+  for (const url of refused) {
+    assert.equal(validateVisitInput({ year: '2019', url }).ok, false, `the API refuses ${url}`);
+    for (const value of [url, sanitizeInput(url)]) {
+      assert.equal(visitLinkUrl(value), '', `no timeline link for ${value}`);
+      assert.equal(actions.visitLinkHref(value), '', `no popup link for ${value}`);
+    }
+  }
 });

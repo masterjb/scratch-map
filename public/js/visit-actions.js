@@ -43,7 +43,8 @@ function escapeHtml(value) {
 // by sanitizeInput on the server (utils/visits.js), so exactly those entities are decoded first
 // (`&amp;` last, so `&amp;quot;` stays text), as the edit form does; escaping the stored value again
 // would turn `&#x2F;` into `&amp;#x2F;` and break every link. Hand-edited db.json urls can be raw.
-// Only http and https count as photo links: anything else (javascript:, data:) is not rendered.
+// Only http, https and ftp count as photo links, the default protocols of validator.isURL that the
+// server's input check uses, so every stored link shows; anything else (javascript:, data:) is not rendered.
 // The server-side twin for the timeline is visitLinkUrl in utils/visits.js.
 function visitLinkHref(url) {
   const decoded = String(url ?? '')
@@ -54,7 +55,7 @@ function visitLinkHref(url) {
     .replace(/&#x2F;/gi, '/')
     .replace(/&amp;/g, '&')
     .trim();
-  return /^https?:\/\//i.test(decoded) ? escapeHtml(decoded) : '';
+  return /^(https?|ftp):\/\//i.test(decoded) ? escapeHtml(decoded) : '';
 }
 
 function formatRange(visit) {

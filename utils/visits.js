@@ -110,8 +110,9 @@ export function sanitizeInput(string) {
 
 // The plain url for a visit's photo link, or '' when there is no safe link. Stored urls carry the
 // entities sanitizeInput writes, so exactly those are decoded (`&amp;` last); hand-edited db.json
-// urls can be raw. Only http and https count as photo links (no javascript: or data:). Pug escapes
-// the result once in href. The client twin for the map popup is visitLinkHref in
+// urls can be raw. Only http, https and ftp count as photo links (no javascript: or data:): exactly
+// the default protocols of validator.isURL behind validatorURLOptions (here and in
+// controllers/index.js), so every link the API stores is shown. Pug escapes the result once in href. The client twin for the map popup is visitLinkHref in
 // public/js/visit-actions.js, which cannot import this module (plain script tag).
 export function visitLinkUrl(url) {
   const decoded = String(url ?? '')
@@ -122,7 +123,7 @@ export function visitLinkUrl(url) {
     .replace(/&#x2F;/gi, '/')
     .replace(/&amp;/g, '&')
     .trim();
-  return /^https?:\/\//i.test(decoded) ? decoded : '';
+  return /^(https?|ftp):\/\//i.test(decoded) ? decoded : '';
 }
 
 function readString(value) {
