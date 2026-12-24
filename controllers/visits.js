@@ -166,14 +166,17 @@ export const deleteVisit = (req, res) => {
   );
 
   // The country stays scratched while another entry with the same code still holds visits.
-  const remaining = entries.filter((item) => Array.isArray(item.visits) && item.visits.length > 0);
-  const removed = remaining.length === 0;
+  const withVisits = entries.filter((item) => Array.isArray(item.visits) && item.visits.length > 0);
 
-  if (removed) {
-    // The last visit is gone, so the country is unscratched: every entry of its code goes, also an
-    // empty sibling (` fr ` with `visits: []` from hand-edited data), which /countries would still
-    // count. None of them holds a visit, and the backup above was written first.
-    for (const item of entries) scratched.splice(scratched.indexOf(item), 1);
+  if (withVisits.length === 0) {
+    // The last visit is gone. The emptied entry goes: its year/url are only the stale mirror of
+    // that visit (refreshMirror has not run). An empty sibling (` fr ` with `visits: []` from
+    // hand-edited data) goes too, or /countries would still count the country. A sibling with its
+    // own year or url stays untouched, because the home page still shows it as a visit row
+    // (homeVisitRows); the country then stays scratched. The backup above was written first.
+    for (const item of entries) {
+      if (item === entry || !(item.year || item.url)) scratched.splice(scratched.indexOf(item), 1);
+    }
   } else if (entry.visits.length === 0) {
     scratched.splice(scratched.indexOf(entry), 1);
   } else {
@@ -183,11 +186,15 @@ export const deleteVisit = (req, res) => {
 
   getConnection().write();
 
+  // `removed` reports db.json: true only when no entry of the country is stored any more.
+  const stillStored = entries.filter((item) => scratched.includes(item));
+  const removed = stillStored.length === 0;
+
   return res.status(200).json({
     status: 200,
     message: removed ? `${located.code} unscratched` : `${located.code} visit deleted`,
     removed,
-    entry: countryView(remaining),
+    entry: countryView(stillStored),
     scratched
   });
 };
