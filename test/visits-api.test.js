@@ -502,9 +502,7 @@ test('deleting the last visit removes empty entries of the same country', async 
   }
 });
 
-test('the last delete keeps a sibling entry that still carries a year or url', async () => {
-  const keptFrance = { code: ' fr ', year: '2015', url: '', visits: [] };
-  const keptItaly = { code: ' it ', year: '', url: 'https://example.com/it', visits: [] };
+test('a hand-edited entry with its own year becomes a visit the popup can manage', async () => {
   const app = await startApp({
     db: {
       version: '1.2',
@@ -512,20 +510,15 @@ test('the last delete keeps a sibling entry that still carries a year or url', a
       scratched: {
         world: [
           {
-            // year is the mirror of fr-b; it goes stale once fr-b is deleted.
+            // year is the mirror of fr-b.
             code: 'FR',
             year: '2020',
             url: '',
             visits: [{ id: 'fr-b', year: '2020', start: '2020-06-01', end: '2020-06-05', url: '' }]
           },
-          structuredClone(keptFrance),
-          {
-            code: 'IT',
-            year: '2021',
-            url: '',
-            visits: [{ id: 'it-i', year: '2021', start: '2021-04-01', end: '2021-04-03', url: '' }]
-          },
-          structuredClone(keptItaly),
+          // Hand-edited: its own year, but no visit the API could list or delete.
+          { code: ' fr ', year: '2015', url: '', visits: [] },
+          { code: ' it ', year: '', url: 'https://example.com/it', visits: [] },
           {
             code: 'DE',
             year: '2018',
@@ -538,33 +531,53 @@ test('the last delete keeps a sibling entry that still carries a year or url', a
   });
   try {
     const codes = (db) => db.scratched.world.map((entry) => entry.code);
+    const listFrance = async () => (await (await fetch(`${app.base}/api/visits/world/FR`)).json()).visits;
+    const deleteFrance = async (id) => {
+      const before = (await backupNames(app.dir)).length;
+      const response = await fetch(`${app.base}/api/visits/world/FR/${id}`, { method: 'DELETE' });
+      assert.equal(response.status, 200);
+      assert.equal((await backupNames(app.dir)).length, before + 1, 'a delete writes a backup first');
+      return response.json();
+    };
 
-    // France: the emptied `FR` entry goes, the ` fr ` entry with its own year stays.
-    let backups = (await backupNames(app.dir)).length;
-    const france = await fetch(`${app.base}/api/visits/world/FR/fr-b`, { method: 'DELETE' });
-    assert.equal(france.status, 200);
-    const franceBody = await france.json();
-    assert.equal(franceBody.removed, false, 'France is still stored, so it is not unscratched');
-    assert.equal(franceBody.message, 'FR visit deleted');
-    assert.deepEqual(franceBody.entry.visits, []);
-    assert.equal((await backupNames(app.dir)).length, backups + 1, 'a delete writes a backup first');
-    let stored = await readDb(app.dir);
-    assert.deepEqual(codes(stored), [' fr ', 'IT', ' it ', 'DE']);
-    assert.deepEqual(stored.scratched.world[0], keptFrance, 'the kept entry is not rewritten');
+    // The dated visit goes; the 2015 visit is still there and has an id the popup can use.
+    const first = await deleteFrance('fr-b');
+    assert.equal(first.removed, false);
+    assert.equal(first.message, 'FR visit deleted');
+    assert.deepEqual(
+      first.entry.visits.map((visit) => visit.year),
+      ['2015']
+    );
+    let visits = await listFrance();
+    assert.equal(visits.length, 1);
+    assert.equal(visits[0].year, '2015');
+    assert.equal(typeof visits[0].id, 'string');
+    assert.ok(visits[0].id.length > 0);
 
+    // A new visit keeps the 2015 one.
+    const added = await postVisit(app.base, 'world', 'FR', { year: '2023', url: '' });
+    assert.equal(added.status, 200);
+    visits = await listFrance();
+    assert.deepEqual(visits.map((visit) => visit.year).sort(), ['2015', '2023']);
     const home = await (await fetch(`${app.base}/`)).text();
-    assert.match(home, /<td>France<\/td><td>2015<\/td>/, 'the home page still lists the 2015 row');
+    assert.match(home, /<td>France<\/td><td>2015<\/td>/);
+    assert.match(home, /<td>France<\/td><td>2023<\/td>/);
 
-    // Italy: a sibling with only a url stays too.
-    backups = (await backupNames(app.dir)).length;
-    const italy = await fetch(`${app.base}/api/visits/world/IT/it-i`, { method: 'DELETE' });
-    assert.equal(italy.status, 200);
-    const italyBody = await italy.json();
-    assert.equal(italyBody.removed, false);
-    assert.equal((await backupNames(app.dir)).length, backups + 1, 'a delete writes a backup first');
-    stored = await readDb(app.dir);
-    assert.deepEqual(codes(stored), [' fr ', ' it ', 'DE']);
-    assert.deepEqual(stored.scratched.world[1], keptItaly);
+    // Deleting both through the popup unscratches France.
+    const [one, two] = visits;
+    assert.equal((await deleteFrance(one.id)).removed, false);
+    const last = await deleteFrance(two.id);
+    assert.equal(last.removed, true);
+    assert.equal(last.message, 'FR unscratched');
+    assert.deepEqual(codes(await readDb(app.dir)), [' it ', 'DE']);
+    const page = await (await fetch(`${app.base}/countries?show=visited`)).text();
+    assert.match(page, /Germany/);
+    assert.doesNotMatch(page, /France/);
+
+    // A hand-edited entry with only a photo link is listed with that link.
+    const italy = (await (await fetch(`${app.base}/api/visits/world/IT`)).json()).visits;
+    assert.equal(italy.length, 1);
+    assert.equal(italy[0].url, 'https://example.com/it');
   } finally {
     await app.cleanup();
   }

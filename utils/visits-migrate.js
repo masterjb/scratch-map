@@ -9,6 +9,8 @@ import { createVisit, repairStoredComment, VISIT_TYPE_STAY, VISIT_TYPE_TRANSIT }
  * Upstream's unreleased develop branch plans to use version "1.3" for a
  * different visits shape, so this fork must not claim that number.
  * visitsSchema: 1 means every scratched entry has been given a visits array.
+ * An entry whose visits array is empty but that has its own year or url
+ * (hand-edited data) is given one visit too, whatever the schema flag says.
  * visitsSchema: 2 means every fork visit also has type (stay or transit)
  * and a string comment. A missing type becomes stay. A missing comment
  * becomes "". An unmodified 1.2 app ignores the flag and the arrays and
@@ -88,11 +90,20 @@ function collectEntriesMissingVisits(data) {
     if (!Array.isArray(list)) continue;
     for (const entry of list) {
       if (!entry || typeof entry !== 'object') continue;
-      if (Array.isArray(entry.visits)) continue;
+      if (Array.isArray(entry.visits) && !holdsLegacyVisitOnly(entry)) continue;
       pending.push(entry);
     }
   }
   return pending;
+}
+
+// An empty visits list next to an entry-level year or url is hand-edited data: the app never
+// writes it (refreshMirror clears year and url when the last visit goes, and POST /scratch always
+// adds a visit). The home page already shows such an entry as a visit row, so it is given that one
+// visit, like an entry without a visits array; otherwise the visits API could not list or delete
+// it, and the next added visit would overwrite its year and url. Same truthiness as homeVisitRows.
+function holdsLegacyVisitOnly(entry) {
+  return entry.visits.length === 0 && Boolean(entry.year || entry.url);
 }
 
 function collectVisitsNeedingFields(data) {
