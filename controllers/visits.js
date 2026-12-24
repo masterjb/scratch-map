@@ -172,8 +172,9 @@ export const deleteVisit = (req, res) => {
     // The last visit is gone. The emptied entry goes: its year/url are only the stale mirror of
     // that visit (refreshMirror has not run). An empty sibling (` fr ` with `visits: []` from
     // hand-edited data) goes too, or /countries would still count the country. A sibling with its
-    // own year or url stays untouched, because the home page still shows it as a visit row
-    // (homeVisitRows); the country then stays scratched. The backup above was written first.
+    // own year or url is normally given a visit by the startup migration (utils/visits-migrate.js);
+    // should one reach this point anyway, it stays untouched, because the home page still shows it
+    // as a visit row (homeVisitRows), and the country stays scratched. The backup above was written first.
     for (const item of entries) {
       if (item === entry || !(item.year || item.url)) scratched.splice(scratched.indexOf(item), 1);
     }
