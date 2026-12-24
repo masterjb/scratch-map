@@ -2,13 +2,25 @@
  * theme.css. SweetAlert2 declares these variables on :root; declaring them on the popup element
  * wins by inheritance whatever the load order, and covers the visits popups, the remove dialog,
  * the toasts and the legacy popups in scratch.js alike. Never set button colours inline
- * (confirmButtonColor and its siblings): inline styles beat these variables. */
+ * (confirmButtonColor and its siblings): inline styles beat these variables.
+ * Kept at SweetAlert2 values on purpose: the toast shadow (translucent black, decorative), the
+ * backdrop (translucent black over the page in both themes) and the progress steps (no dialog
+ * uses them). */
 .swal2-popup {
   --swal2-background: var(--color-card);
   --swal2-color: var(--color-text);
   --swal2-input-background: var(--color-card);
   --swal2-input-border: 1px solid var(--color-control-border);
   --swal2-input-focus-border: 1px solid var(--color-primary);
+  /* Focus ring like the visits popup content: a gap in the card colour, then the text colour.
+   * SweetAlert2 derives a ring from each button colour only while the button variable is empty
+   * (sweetalert2.all.min.js), so setting it here replaces the derived blue or green ring. */
+  --swal2-outline: 0 0 0 2px var(--color-card), 0 0 0 4px var(--color-text);
+  --swal2-action-button-focus-box-shadow: var(--swal2-outline);
+  --swal2-input-focus-box-shadow: var(--swal2-outline);
+  --swal2-close-button-focus-box-shadow: inset 0 0 0 2px var(--color-text);
+  --swal2-close-button-color: var(--color-text-muted);
+  --swal2-footer-border-color: var(--color-divider);
   --swal2-validation-message-background: var(--color-surface-alt);
   --swal2-validation-message-color: var(--color-text);
   --swal2-confirm-button-background-color: var(--color-primary);
@@ -17,6 +29,8 @@
   --swal2-deny-button-color: var(--color-on-danger-strong);
   --swal2-cancel-button-background-color: var(--color-strong);
   --swal2-cancel-button-color: var(--color-on-strong);
+  /* The cancel fill is barely visible on the dark card; the outline keeps the button's edge. */
+  --swal2-cancel-button-box-shadow: inset 0 0 0 1px var(--color-control-border);
   /* Countdown bar of the toasts: a neutral secondary cue, not an accent. */
   --swal2-timer-progress-bar-background: var(--color-text-muted);
 }

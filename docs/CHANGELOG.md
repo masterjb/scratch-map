@@ -26,6 +26,10 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 - Menu button breakpoint checked with a wider font than Lucida Grande: the row fits at 1280 px, the breakpoint stays
 - A country stored with spaces around its code (for example ` fr ` in older or hand-edited data) is shown visited on /countries, and its visits can be added, edited and deleted; adding one no longer creates a second entry for the same country
 
+### Changed
+- Dialogs and toasts: the keyboard focus ring on buttons and fields follows the theme (a gap, then a ring in the text colour, like the visits popup) instead of SweetAlert2's blue or button-coloured ring
+- Dialogs: Cancel buttons have an outline, so they stand out from the dark dialog background
+
 ### Planned
 - Authentication
   - Local
