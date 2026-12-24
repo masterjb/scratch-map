@@ -148,12 +148,27 @@ test('closed collapsed menu is hidden from focus', () => {
 });
 
 test('only the open menu draws its top border', () => {
-  assert.equal(
-    declaration(collapseRule('.navbar ul'), 'border-top'),
-    undefined,
-    'closed menu: no line under the navbar'
-  );
+  const closed = collapseRule('.navbar ul');
+  for (const property of [
+    'border-top',
+    'border-top-width',
+    'border-top-style',
+    'border',
+    'border-width',
+    'border-style'
+  ]) {
+    assert.equal(declaration(closed, property), undefined, `closed menu: no line under the navbar (${property})`);
+  }
   assert.equal(declaration(collapseRule('.navbar ul.open'), 'border-top'), '1px solid var(--color-navbar-menu)');
+});
+
+// The transition fades border-color. Without a colour on the closed menu its border-top-color is
+// currentColor (the text colour), so every open faded a dark line into the menu colour for 0.3 s.
+test('closed menu keeps the menu colour on its top border, so opening does not flash', () => {
+  const closedColor = declaration(collapseRule('.navbar ul'), 'border-top-color');
+  assert.equal(closedColor, 'var(--color-navbar-menu)');
+  const openColor = declaration(collapseRule('.navbar ul.open'), 'border-top').split(/\s+/).pop();
+  assert.equal(openColor, closedColor, 'open and closed border colours must match, or the fade shows');
 });
 
 // Under reduced motion the slide stops: max-height and visibility switch together, so no hidden

@@ -395,8 +395,11 @@ html, body {
     /* Clipping alone leaves the closed links in the tab order and the accessibility tree.
        visibility transitions discretely, so with the same .3s it turns visible at once on open
        and hidden only after the close slide (display: none would drop the slide). Background and
-       border fade on a theme change like the rest of the page. */
+       border fade on a theme change like the rest of the page. The closed menu draws no border but
+       already carries the menu colour: otherwise its border-top-color is currentColor (the text
+       colour) and the border-color fade flashed a dark line for 0.3 s on every open. */
     visibility: hidden;
+    border-top-color: var(--color-navbar-menu);
     transition: max-height .3s, visibility .3s, background-color .3s, border-color .3s;
   }
   .navbar ul li {
