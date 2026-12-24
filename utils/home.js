@@ -20,22 +20,30 @@ export function homeCountryName(code) {
   return worldCodes()[code] || '';
 }
 
-// True when a stored country code is the home country. HOME_COUNTRY is
-// upper-cased by parseHomeCountry, but stored codes come from the maps and from
-// older or imported data in any case, so only the stored side is normalised
-// here. Every home check goes through this one function.
+// Country codes as one key: stored codes come from the maps and from older or
+// hand-edited data in any case or with spaces, so `de`, `DE` and ` DE ` are one
+// country. Every code compare and name lookup goes through this one function;
+// the stored code itself is never rewritten. Anything but a string is no code.
+export function normalizeCode(code) {
+  return typeof code === 'string' ? code.trim().toUpperCase() : '';
+}
+
+// True when a stored country code is the home country. Both sides are
+// normalised, so a caller that passes HOME_COUNTRY unparsed still matches.
+// Every home check goes through this one function.
 export function isHomeCode(code, home) {
-  if (!home || typeof code !== 'string' || code === '') return false;
-  return code.toUpperCase() === home;
+  const key = normalizeCode(code);
+  return key !== '' && key === normalizeCode(home);
 }
 
 // Returns { code, error }. An unset or empty value is no home country and no
 // error; a value that is not a world map code is no home country plus an error
-// line for the log, so a typo never stops the server.
+// line for the log, so a typo never stops the server. The raw value is quoted
+// with JSON.stringify, so a newline in it cannot forge a second log line.
 export function parseHomeCountry(raw, codes = worldCodes()) {
   if (raw == null) return { code: '', error: '' };
-  const code = String(raw).trim().toUpperCase();
+  const code = normalizeCode(String(raw));
   if (code === '') return { code: '', error: '' };
   if (Object.prototype.hasOwnProperty.call(codes, code)) return { code, error: '' };
-  return { code: '', error: `Invalid HOME_COUNTRY provided [${raw}], no home country set` };
+  return { code: '', error: `Invalid HOME_COUNTRY provided [${JSON.stringify(String(raw))}], no home country set` };
 }

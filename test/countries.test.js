@@ -11,8 +11,8 @@ describe('buildCountryOverview', () => {
   test('lists every world map country sorted by name', () => {
     const overview = buildCountryOverview([]);
     assert.equal(TOTAL, 213);
-    assert.equal(overview.total, 213);
-    assert.equal(overview.countries.length, 213);
+    assert.equal(overview.total, TOTAL);
+    assert.equal(overview.countries.length, TOTAL);
     const names = overview.countries.map((country) => country.name);
     const sorted = [...names].sort((a, b) => a.localeCompare(b, 'en'));
     assert.deepEqual(names, sorted);
@@ -28,8 +28,8 @@ describe('buildCountryOverview', () => {
 
   test('ignores codes outside the world map', () => {
     const overview = buildCountryOverview([{ code: 'ZZ' }, { code: 'XX' }, { code: 'FR' }]);
-    assert.equal(overview.total, 213);
-    assert.equal(overview.countries.length, 213);
+    assert.equal(overview.total, TOTAL);
+    assert.equal(overview.countries.length, TOTAL);
     assert.equal(overview.visitedCount, 1);
     assert.equal(
       overview.countries.some((country) => country.code === 'ZZ'),
@@ -42,14 +42,23 @@ describe('buildCountryOverview', () => {
     const visited = overview.countries.filter((country) => country.visited).map((country) => country.code);
     assert.deepEqual(visited, ['FR', 'DE']);
     assert.equal(overview.visitedCount, 2);
-    assert.equal(overview.total, 213);
+    assert.equal(overview.total, TOTAL);
+  });
+
+  test('a padded stored code counts as visited', () => {
+    // Stored codes from older or hand-edited data may carry spaces; utils/home.js normalizeCode
+    // makes ` fr ` the same country as FR, as on the timeline and the history.
+    const overview = buildCountryOverview([{ code: ' fr ' }, { code: 'DE ' }]);
+    const visited = overview.countries.filter((country) => country.visited).map((country) => country.code);
+    assert.deepEqual(visited, ['FR', 'DE']);
+    assert.equal(overview.visitedCount, 2);
   });
 
   test('no scratched list means nothing visited', () => {
     for (const scratched of [[], undefined, null, [null, {}, { code: 7 }, { code: '' }]]) {
       const overview = buildCountryOverview(scratched);
       assert.equal(overview.visitedCount, 0, String(scratched));
-      assert.equal(overview.countries.length, 213);
+      assert.equal(overview.countries.length, TOTAL);
     }
   });
 
@@ -70,7 +79,7 @@ describe('buildCountryOverview', () => {
     );
   });
 
-  test('a home country that is not scratched stays not visited', () => {
+  test('an unscratched home country carries the home mark but is not visited', () => {
     const overview = buildCountryOverview([{ code: 'FR' }], { home: 'DE' });
     const germany = overview.countries.find((country) => country.code === 'DE');
     assert.equal(germany.visited, false);
@@ -87,17 +96,17 @@ describe('buildCountryOverview', () => {
       ['FR', 'DE']
     );
     assert.equal(visited.visitedCount, 2);
-    assert.equal(visited.total, 213);
+    assert.equal(visited.total, TOTAL);
 
     const notYet = buildCountryOverview(scratched, { show: 'not-yet' });
     assert.equal(notYet.show, 'not-yet');
-    assert.equal(notYet.countries.length, 211);
+    assert.equal(notYet.countries.length, TOTAL - 2);
     assert.equal(
       notYet.countries.some((country) => country.visited),
       false
     );
     assert.equal(notYet.visitedCount, 2);
-    assert.equal(notYet.total, 213);
+    assert.equal(notYet.total, TOTAL);
   });
 
   test('an unknown show value falls back to all', () => {
@@ -106,7 +115,7 @@ describe('buildCountryOverview', () => {
       assert.equal(resolveCountryFilter(value), 'all', JSON.stringify(value));
       const overview = buildCountryOverview([{ code: 'DE' }], { show: value });
       assert.equal(overview.show, 'all', JSON.stringify(value));
-      assert.equal(overview.countries.length, 213);
+      assert.equal(overview.countries.length, TOTAL);
     }
     assert.equal(resolveCountryFilter('visited'), 'visited');
     assert.equal(resolveCountryFilter('not-yet'), 'not-yet');
@@ -158,14 +167,14 @@ describe('countries page', () => {
     const html = await page(app.base);
     assert.match(html, /<title id="title">Countries<\/title>/);
     assert.match(html, /<h1 id="title">Countries<\/h1>/);
-    assert.match(html, /2 of 213 visited/);
-    assert.equal(cards(html).length, 213);
+    assert.match(html, new RegExp(`2 of ${TOTAL} visited`));
+    assert.equal(cards(html).length, TOTAL);
     assert.match(html, /href="\/countries"/);
     assert.match(html, /href="\/countries\?show=visited"/);
     assert.match(html, /href="\/countries\?show=not-yet"/);
     const visited = cards(await page(app.base, '?show=visited'));
     assert.equal(visited.length, 2);
-    assert.equal(cards(await page(app.base, '?show=not-yet')).length, 211);
+    assert.equal(cards(await page(app.base, '?show=not-yet')).length, TOTAL - 2);
   });
 
   test('each filter link marks itself active', async () => {
@@ -180,7 +189,7 @@ describe('countries page', () => {
         [label],
         query
       );
-      assert.match(html, /2 of 213 visited/, query);
+      assert.match(html, new RegExp(`2 of ${TOTAL} visited`), query);
     }
   });
 
@@ -205,7 +214,7 @@ describe('countries page', () => {
   test('flags load lazily and the page has no script of its own', async () => {
     const html = await page(app.base);
     const images = html.match(/<img [^>]*>/g) || [];
-    assert.equal(images.length, 213);
+    assert.equal(images.length, TOTAL);
     for (const image of images) {
       assert.match(image, /loading="lazy"/);
       assert.match(image, /alt=""/);
@@ -213,19 +222,19 @@ describe('countries page', () => {
       assert.match(image, /height="32"/);
     }
     const sources = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((match) => match[1]);
-    assert.deepEqual(sources, ['/js/theme-switch.js']);
-    const history = await (await fetch(`${app.base}/history`)).text();
-    assert.match(history, /history-copy\.js/);
-    const count = (text) => (text.match(/<script/g) || []).length;
-    assert.equal(count(html), count(history) - 1);
+    assert.deepEqual(sources, ['/js/nav-menu.js', '/js/theme-switch.js']);
+    // The one inline script is the layout's theme-init (views/layout.pug), which sets the theme
+    // before the first paint; the page adds none of its own.
+    const inline = (html.match(/<script(?![^>]*\ssrc=)[^>]*>/g) || []).length;
+    assert.equal(inline, 1);
   });
 
   test('empty visited filter says no countries visited yet', async () => {
     const html = await page(empty.base, '?show=visited');
-    assert.match(html, /0 of 213 visited/);
+    assert.match(html, new RegExp(`0 of ${TOTAL} visited`));
     assert.match(html, /No countries visited yet\./);
     assert.equal(cards(html).length, 0);
-    assert.equal(cards(await page(empty.base)).length, 213);
+    assert.equal(cards(await page(empty.base)).length, TOTAL);
   });
 
   test('navbar links to countries', async () => {

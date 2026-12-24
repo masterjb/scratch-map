@@ -88,5 +88,5 @@ block content
                         span.timeline-length= visit.durationLabel
                     if visit.comment
                       p.timeline-comment= visit.comment
-                    if visit.url
-                      a.timeline-album(href!=visit.url, target='_blank', rel='noopener noreferrer') Photos
+                    if visit.href
+                      a.timeline-album(href=visit.href, target='_blank', rel='noopener noreferrer') Photos

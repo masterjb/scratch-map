@@ -5,7 +5,11 @@ div.navbar-container
       a(href='/').site-logo
         include ../../public/images/logo.svg
 
-      ul
+      //- Before the list: Tab goes from the button into the open menu (public/js/nav-menu.js).
+      button.nav-toggle(type='button' aria-label='Menu' aria-controls='nav-menu' aria-expanded='false')
+        span
+
+      ul#nav-menu
         li
           a(href='/') Home
         li
@@ -30,26 +34,6 @@ div.navbar-container
             button(type='button' data-theme-choice='light' aria-pressed='false') Light
             button(type='button' data-theme-choice='dark' aria-pressed='false') Dark
 
-      button.nav-toggle
-        span
 
-  script.
-    var navToggle = document.querySelector('.nav-toggle');
-    var navMenu = document.querySelector('.navbar ul');
-    var navLinks = document.querySelectorAll('.navbar a');
-
-    navToggle.addEventListener('click', toggleClick);
-    navLinks.forEach(elem => elem.addEventListener('click', navLinkClick));
-
-    function toggleClick() {
-      navToggle.classList.toggle('toggle-open');
-      navMenu.classList.toggle('open');
-    }
-
-    function navLinkClick() {
-      if(navMenu.classList.contains('open')) {
-        navToggle.click();
-      }
-    }
-
+  script(src='/js/nav-menu.js')
   script(src='/js/theme-switch.js')

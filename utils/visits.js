@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import validator from 'validator';
 import { inclusiveDays, isPlausibleYear, MAX_SPAN_DAYS, spanLimitMessage, yearRangeMessage } from './days.js';
+import { normalizeCode } from './home.js';
 
 // Same limits as controllers/index.js so a visit URL is accepted exactly
 // when a legacy scratch URL would be accepted.
@@ -105,6 +106,24 @@ export function sanitizeInput(string) {
   };
   const reg = /[&<>"'/]/gi;
   return String(string).replace(reg, (match) => map[match]);
+}
+
+// The plain url for a visit's photo link, or '' when there is no safe link. Stored urls carry the
+// entities sanitizeInput writes, so exactly those are decoded (`&amp;` last); hand-edited db.json
+// urls can be raw. Only http, https and ftp count as photo links (no javascript: or data:): exactly
+// the default protocols of validator.isURL behind validatorURLOptions (here and in
+// controllers/index.js), so every link the API stores is shown. Pug escapes the result once in href. The client twin for the map popup is visitLinkHref in
+// public/js/visit-actions.js, which cannot import this module (plain script tag).
+export function visitLinkUrl(url) {
+  const decoded = String(url ?? '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&#x2F;/gi, '/')
+    .replace(/&amp;/g, '&')
+    .trim();
+  return /^(https?|ftp):\/\//i.test(decoded) ? decoded : '';
 }
 
 function readString(value) {
@@ -300,7 +319,8 @@ export function formatDateRange(visit) {
 export function homeVisitRows(entries, names = {}) {
   const rows = [];
   for (const entry of entries || []) {
-    const name = names[entry.code] || entry.code;
+    // Names are keyed by the upper-case code; old or hand-edited data may store `de`.
+    const name = names[normalizeCode(entry.code)] || entry.code;
     const visits =
       Array.isArray(entry.visits) && entry.visits.length
         ? entry.visits

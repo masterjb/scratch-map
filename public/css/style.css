@@ -371,7 +371,9 @@ html, body {
 }
 
 /* Menu button below 1280px: the non-wrapping row of logo, nine links and theme switch needs about
-   1192px (measured, see test/navbar-layout.test.js); re-measure when a link is added. */
+   1177px in the default font and 1235px in DejaVu Sans, which is wider than Lucida Grande, so the
+   row fits at 1280px on macOS too (measured, see test/navbar-layout.test.js); re-measure when a
+   link is added. */
 @media screen and (max-width: 1279px) {
   .nav-toggle{
     display: block;
@@ -387,15 +389,18 @@ html, body {
     top: 60px;
     flex-direction: column;
     align-items: center;
-    border-top: 1px solid var(--color-navbar-menu);
     background-color: var(--color-navbar-menu);
     max-height: 0;
     overflow: hidden;
     /* Clipping alone leaves the closed links in the tab order and the accessibility tree.
        visibility transitions discretely, so with the same .3s it turns visible at once on open
-       and hidden only after the close slide (display: none would drop the slide). */
+       and hidden only after the close slide (display: none would drop the slide). Background and
+       border fade on a theme change like the rest of the page. The closed menu draws no border but
+       already carries the menu colour: otherwise its border-top-color is currentColor (the text
+       colour) and the border-color fade flashed a dark line for 0.3 s on every open. */
     visibility: hidden;
-    transition: max-height .3s, visibility .3s;
+    border-top-color: var(--color-navbar-menu);
+    transition: max-height .3s, visibility .3s, background-color .3s, border-color .3s;
   }
   .navbar ul li {
     width: 100%;
@@ -411,10 +416,22 @@ html, body {
   .navbar ul li a:hover {
     background-color: var(--color-overlay-hover);
   }
+  /* The top border only on the open menu: on the closed one it drew a line under the navbar. */
   .navbar ul.open {
     max-height: 100vh;
     overflow: visible;
     visibility: visible;
+    border-top: 1px solid var(--color-navbar-menu);
+  }
+}
+
+/* Reduced motion: the menu opens and closes at once. max-height and visibility stop together, so
+   no hidden link stays focusable during a slide. No max-width here, so a moved collapse breakpoint
+   cannot leave a band that still slides (the desktop row has no transition). Must stay after the
+   collapse block: both selectors are `.navbar ul`, so source order decides. */
+@media (prefers-reduced-motion: reduce) {
+  .navbar ul {
+    transition: none;
   }
 }
 

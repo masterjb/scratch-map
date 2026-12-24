@@ -6,6 +6,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - [README](../README.md)
   - Changes
     - [Unreleased](#unreleased---tbd)
+    - [1.2.9](#129---2026-12-24)
     - [1.2.8](#128---2026-12-23)
     - [1.2.7](#127---2026-12-22)
     - [1.2.6](#126---2026-12-22)
@@ -25,6 +26,23 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - OAuth2
 - Full date-picker rather than just "Year"
 
+## [1.2.9] - 2026-12-24
+
+### Fixed
+- Navbar menu button below 1280 px: named "Menu" for screen readers, announces open or closed, and Tab goes from it into the open menu
+- No line under the navbar while the menu is closed
+- The menu opens without sliding when the system asks for reduced motion, and its colours fade again on a theme change
+- Menu button breakpoint checked with a wider font than Lucida Grande: the row fits at 1280 px, the breakpoint stays
+- A country stored with spaces around its code (for example ` fr ` in older or hand-edited data) is shown visited on /countries, and its visits can be added, edited and deleted; adding one no longer creates a second entry for the same country
+- A country stored twice (for example ` fr ` and `FR`) shows the visits of both entries in the visits popup, and each of them can be edited and deleted
+- Deleting the last visit of a country stored in two entries now removes an empty second entry too, so the countries overview no longer counts it; a second entry that still carries its own year or photo link is kept, and the country stays scratched
+- A country entry with its own year or photo link but an empty visit list (hand-edited data) becomes a visit at startup, so it can be edited and deleted and a new visit no longer overwrites it
+- The visit list in the map popup and the timeline show a photo link only for an http, https or ftp address and escape it, so a hand-edited link in the database cannot run script
+
+### Changed
+- Dialogs and toasts: the keyboard focus ring on buttons and fields follows the theme (a gap, then a ring in the text colour, like the visits popup) instead of SweetAlert2's blue or button-coloured ring
+- Dialogs: Cancel buttons have an outline, so they stand out from the dark dialog background
+
 ## [1.2.8] - 2026-12-23
 
 ### Added
@@ -34,7 +52,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - See [VISITS](./VISITS.md#countries-overview)
 
 ### Fixed
-- Navbar no longer overflows between 768 and 1280 px: tighter link spacing, menu button below 1280 px
+- Navbar no longer overflows: with the Countries link the row overflowed from 768 up to about 1336 px; tighter link spacing, and the menu button now shows below 1280 px (before: below 768 px)
 - The closed navbar menu below 1280 px no longer takes keyboard focus
 
 ## [1.2.7] - 2026-12-22

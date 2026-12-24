@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
+import { sanitizeInput, validateVisitInput, visitLinkUrl } from '../utils/visits.js';
+
 function loadActions() {
   const code = readFileSync(new URL('../public/js/visit-actions.js', import.meta.url), 'utf8');
   const context = { globalThis: {} };
@@ -15,6 +17,7 @@ function loadActions() {
     globalThis.visitFormFieldsHtml = visitFormFieldsHtml;
     globalThis.renderVisitRows = renderVisitRows;
     globalThis.escapeHtml = escapeHtml;
+    globalThis.visitLinkHref = visitLinkHref;
   `,
     context
   );
@@ -107,4 +110,72 @@ test('visit rows escape a comment and mark a drive-through', () => {
   assert.doesNotMatch(html, /<img src=x onerror/);
   assert.match(html, /data-id="a&quot;b"/);
   assert.equal(actions.renderVisitRows([]), '<p class="visit-empty">No visits yet.</p>');
+});
+
+test('visit links render only http(s) urls, escaped once', () => {
+  const actions = loadActions();
+  const row = (url) =>
+    actions.renderVisitRows([{ id: 'v', year: '2019', start: '', end: '', url, type: 'stay', comment: '' }]);
+
+  // A link as the API stores it (sanitizeInput) keeps working: one level of escaping.
+  const stored = row(sanitizeInput('https://example.com/a?b=1&c=2'));
+  assert.match(stored, /<a href="https:\/\/example\.com\/a\?b=1&amp;c=2" target="_blank"/);
+
+  // A hand-edited raw url with a quote stays inside the href value.
+  const quoted = row('https://example.com/x" onmouseover="alert(1)');
+  assert.match(quoted, /href="https:\/\/example\.com\/x&quot; onmouseover=&quot;alert\(1\)"/);
+  assert.doesNotMatch(quoted, /" onmouseover="/);
+
+  // Anything but http(s) is no photo link; the rest of the row is still there.
+  for (const url of [sanitizeInput('javascript:alert(1)'), sanitizeInput('JAVASCRIPT:alert(1)'), 'data:text/html,x']) {
+    const html = row(url);
+    assert.doesNotMatch(html, /<a /, url);
+    assert.match(html, /data-action="edit"/, url);
+  }
+
+  // A raw hand-edited https url links to exactly that url.
+  assert.match(row('https://example.com/raw'), /href="https:\/\/example\.com\/raw"/);
+
+  assert.equal(actions.visitLinkHref('  https://example.com/raw  '), 'https://example.com/raw');
+  assert.equal(actions.visitLinkHref('java&#x73;cript:alert(1)'), '');
+  assert.equal(actions.visitLinkHref(''), '');
+  assert.equal(actions.visitLinkHref(undefined), '');
+});
+
+test('every photo link the API accepts renders, every refused one stays hidden', () => {
+  const actions = loadActions();
+  const accepted = [
+    'http://example.com/a',
+    'https://example.com/a',
+    'ftp://nas.example/trip',
+    'FTP://nas.example/trip',
+    'HTTPS://example.com/a'
+  ];
+  for (const url of accepted) {
+    assert.equal(validateVisitInput({ year: '2019', url }).ok, true, `the API accepts ${url}`);
+    const stored = sanitizeInput(url);
+    assert.notEqual(visitLinkUrl(stored), '', `timeline link for ${url}`);
+    assert.notEqual(actions.visitLinkHref(stored), '', `popup link for ${url}`);
+  }
+  const row = actions.renderVisitRows([
+    {
+      id: 'v',
+      year: '2019',
+      start: '',
+      end: '',
+      url: sanitizeInput('ftp://nas.example/trip'),
+      type: 'stay',
+      comment: ''
+    }
+  ]);
+  assert.match(row, /href="ftp:\/\/nas\.example\/trip"/);
+
+  const refused = ['javascript:alert(1)', 'data:text/html,x', 'mailto:a@example.com', 'file:///etc/passwd'];
+  for (const url of refused) {
+    assert.equal(validateVisitInput({ year: '2019', url }).ok, false, `the API refuses ${url}`);
+    for (const value of [url, sanitizeInput(url)]) {
+      assert.equal(visitLinkUrl(value), '', `no timeline link for ${value}`);
+      assert.equal(actions.visitLinkHref(value), '', `no popup link for ${value}`);
+    }
+  }
 });

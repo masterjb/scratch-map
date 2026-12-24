@@ -48,9 +48,9 @@ The database `version` stays `"1.2"`. Upstream's unreleased develop branch plans
 
 ## Migration
 
-On startup, any scratched entry that has no `visits` array is given one visit copied from its `year` and `url`. Dates are left blank. That visit is a stay with no comment. Existing `year` and `url` are not rewritten.
+On startup, any scratched entry that has no `visits` array is given one visit copied from its `year` and `url`. Dates are left blank. That visit is a stay with no comment. Existing `year` and `url` are not rewritten. An entry whose `visits` list is empty but that has its own `year` or `url` (hand-edited data; the app never writes one) gets the same one visit, so it can be edited and deleted like any other. An empty entry with neither stays as it is.
 
-A visit that already exists and has no `type` becomes `stay`. A visit with no `comment` gets `""`. A comment that is only whitespace becomes `""`. A stored comment longer than 200 characters is clipped to 200. A visit upstream could not convert (it still has `date` and no `start` or `year`) is left unchanged. The copy runs once; a later startup sees `visitsSchema: 2` and does nothing unless a visit is still missing a valid type or comment.
+A visit that already exists and has no `type` becomes `stay`. A visit with no `comment` gets `""`. A comment that is only whitespace becomes `""`. A stored comment longer than 200 characters is clipped to 200. A visit upstream could not convert (it still has `date` and no `start` or `year`) is left unchanged. The copy runs once; a later startup sees `visitsSchema: 2` and does nothing unless a visit is still missing a valid type or comment, or an entry still has an empty `visits` list next to its own `year` or `url`.
 
 Before that rewrite, the current `db.json` is copied to `db.json.bak-<timestamp>` in `DATA_DIR`. `BACKUP_KEEP` still drops older copies. Take your own backup of the Unraid appdata folder as well before upgrading the container.
 
@@ -92,7 +92,7 @@ The travel history keeps home-country visits, because a form may ask for them. T
 
 ## Countries overview
 
-`/countries` lists every country of the world map (`utils/codes/world.json`, 213 today) from A to Z as a grid of flags, with a counter such as `12 of 213 visited` above it. A country is visited when it is scratched on the world map; its flag is in full colour with a check mark. The others show a grey, dimmed flag, and their name stays fully readable. The home country is not left out here: when it is scratched it counts as visited and carries a Home tag, and when it is not scratched it stays not visited. The links All, Visited and Not yet filter the grid (`/countries`, `/countries?show=visited`, `/countries?show=not-yet`); any other `show` value shows all. The page needs no JavaScript and changes no data.
+`/countries` lists every country of the world map (`utils/codes/world.json`, 213 today) from A to Z as a grid of flags, with a counter such as `12 of 213 visited` above it. A country is visited when it is scratched on the world map; its flag is in full colour with a check mark. The others show a grey, dimmed flag, and their name stays fully readable. The home country is not left out here: it always carries a Home tag, and it counts as visited when it is scratched; when it is not scratched it stays not visited. The links All, Visited and Not yet filter the grid (`/countries`, `/countries?show=visited`, `/countries?show=not-yet`); any other `show` value shows all. The page needs no JavaScript and changes no data.
 
 ## Flags
 

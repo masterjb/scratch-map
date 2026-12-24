@@ -3,14 +3,16 @@
 //
 // Visited means scratched on the world map, nothing else. The home country is not left out here,
 // unlike in the trip totals (utils/timeline.js): living there is having been there, so a scratched
-// home country is visited and carries a home mark. An unscratched home country stays not visited,
-// because the page shows what is stored, not what is configured.
+// home country is visited. The home mark follows HOME_COUNTRY alone, so the home country carries it
+// whether it is scratched or not; an unscratched one still stays not visited, because visited shows
+// what is stored, not what is configured.
 //
 // Only world map codes count (utils/codes/world.json): the flags and HOME_COUNTRY exist for the
 // world map only, and a stored code that is not on that map has no place in the grid. Stored codes
-// are compared upper-cased, so older or hand-edited data in any case is still found.
+// are compared through normalizeCode, so older or hand-edited data in any case or with spaces is
+// still found.
 import { flagSrc } from './flags.js';
-import { isHomeCode, worldCodes } from './home.js';
+import { isHomeCode, normalizeCode, worldCodes } from './home.js';
 
 export const COUNTRY_FILTERS = ['all', 'visited', 'not-yet'];
 
@@ -22,7 +24,8 @@ export function resolveCountryFilter(value) {
 export function buildCountryOverview(scratched, { home = '', show = 'all', names = worldCodes() } = {}) {
   const visitedCodes = new Set();
   for (const entry of Array.isArray(scratched) ? scratched : []) {
-    if (entry && typeof entry.code === 'string' && entry.code !== '') visitedCodes.add(entry.code.toUpperCase());
+    const code = normalizeCode(entry && entry.code);
+    if (code !== '') visitedCodes.add(code);
   }
 
   const all = Object.entries(names)

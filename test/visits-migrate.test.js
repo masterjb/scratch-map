@@ -49,6 +49,62 @@ test('old entries gain one visit, including a blank year, and the file is backed
   assert.equal((await backupNames(dir)).length, 1);
 });
 
+test('an entry with an empty visits list but its own year or url gains one visit', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'scratch-map-mig-'));
+  const dbFile = path.join(dir, 'db.json');
+  const germany = {
+    code: 'DE',
+    year: '2018',
+    url: '',
+    visits: [{ id: 'de-d', year: '2018', start: '', end: '', url: '', type: 'stay', comment: '' }]
+  };
+  const original = JSON.stringify({
+    version: '1.2',
+    visitsSchema: 2,
+    scratched: {
+      world: [
+        { code: ' fr ', year: '2015', url: '', visits: [] },
+        { code: ' it ', year: '', url: 'https://example.com/it', visits: [] },
+        { code: ' es ', year: '', url: '', visits: [] },
+        germany
+      ]
+    }
+  });
+  await writeFile(dbFile, original);
+
+  const db = { data: JSON.parse(original) };
+  const first = migrateVisitsIfNeeded(db, dbFile);
+  assert.equal(first.migrated, true);
+  assert.equal(first.added, 2);
+  assert.ok(first.backup);
+  assert.equal(await readFile(first.backup, 'utf8'), original);
+
+  const [france, italy, spain, stored] = db.data.scratched.world;
+  for (const [entry, year, url] of [
+    [france, '2015', ''],
+    [italy, '', 'https://example.com/it']
+  ]) {
+    assert.equal(entry.visits.length, 1);
+    const [visit] = entry.visits;
+    assert.equal(visit.year, year);
+    assert.equal(visit.url, url);
+    assert.equal(visit.start, '');
+    assert.equal(visit.end, '');
+    assert.equal(visit.type, 'stay');
+    assert.equal(visit.comment, '');
+    assert.match(visit.id, /^[A-Za-z0-9-]{1,80}$/);
+    assert.equal(entry.year, year, 'the entry-level year is not rewritten');
+    assert.equal(entry.url, url, 'the entry-level url is not rewritten');
+  }
+  assert.deepEqual(spain.visits, [], 'an empty entry without year or url stays as it is');
+  assert.deepEqual(stored, germany);
+
+  const second = migrateVisitsIfNeeded(db, dbFile);
+  assert.equal(second.migrated, false);
+  assert.equal(second.backup, null);
+  assert.equal((await backupNames(dir)).length, 1);
+});
+
 test('an entry that already has visits is not wrapped again', () => {
   const db = {
     data: {

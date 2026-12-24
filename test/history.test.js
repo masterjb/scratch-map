@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   buildHistory,
@@ -11,6 +14,8 @@ import {
   todayISO
 } from '../utils/history.js';
 import { startApp } from './helpers.js';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const names = { FR: 'France', ES: 'Spain', DE: 'Germany', IT: 'Italy', NL: 'Netherlands, "Holland"' };
 
@@ -441,7 +446,7 @@ describe('home country in the history', () => {
 
     const country = report.countries.find((item) => item.code === 'de');
     assert.equal(country.home, true);
-    assert.match(countryLabel(country), / \(home country\)$/);
+    assert.equal(countryLabel(country), 'Germany (home country)');
     assert.doesNotMatch(countryLabel(report.countries.find((item) => item.code === 'FR')), /home country/);
 
     const csv = historyToCsv(report.rows).split('\r\n');
@@ -455,7 +460,7 @@ describe('home country in the history', () => {
     );
 
     const plain = historyPlainText({ period, ...report });
-    assert.match(plain, /Countries, in order of first visit: \S+ \(home country\), France/);
+    assert.match(plain, /Countries, in order of first visit: Germany \(home country\), France/);
     assert.match(plain, /Stay \(home country\)/);
   });
 
@@ -466,6 +471,22 @@ describe('home country in the history', () => {
     assert.ok(plain.countries.every((country) => !('home' in country)));
     assert.doesNotMatch(historyToCsv(plain.rows), /home country/);
     assert.doesNotMatch(historyPlainText({ period, ...plain }), /home country/);
+  });
+});
+
+describe('mixed code spellings in the history', () => {
+  test('lower-case and upper-case codes are one country in the history list', () => {
+    const entries = [
+      { code: 'de', visits: [{ id: 'a', year: '2020', start: '2020-03-01', end: '2020-03-02', url: '' }] },
+      { code: 'DE', visits: [{ id: 'b', year: '2020', start: '2020-05-01', end: '2020-05-02', url: '' }] },
+      { code: 'FR', visits: [{ id: 'c', year: '2020', start: '2020-04-01', end: '2020-04-01', url: '' }] }
+    ];
+    const period = { from: '2020-01-01', to: '2020-12-31' };
+    const report = buildHistory(entries, { DE: 'Germany', FR: 'France' }, period, 'oldest', { home: 'DE' });
+    assert.equal(report.visitCount, 3);
+    assert.deepEqual(report.countries.map(countryLabel), ['Germany (home country)', 'France']);
+    assert.ok(report.rows.every((row) => row.name !== 'de'));
+    assert.match(historyPlainText({ period, ...report }), /first visit: Germany \(home country\), France\n/);
   });
 });
 
@@ -482,12 +503,27 @@ describe('home country history page', () => {
   };
   const query = 'from=2020-01-01&to=2020-12-31';
 
+  test('history page country list uses countryLabel', () => {
+    // The view takes the label from utils/history.js, so HTML and plain text cannot drift apart.
+    const view = readFileSync(path.join(root, 'views', 'history.pug'), 'utf8');
+    assert.doesNotMatch(view, /\(home country\)/);
+    assert.match(view, /countries\.map\(countryLabel\)/);
+  });
+
   test('history page and csv mark the home country', async () => {
     const app = await startApp({ db, env: { HOME_COUNTRY: 'DE' } });
     try {
       const html = await (await fetch(`${app.base}/history?${query}`)).text();
       assert.match(html, /Germany<\/span><span class="history-tag">Home country<\/span>/);
       assert.match(html, /Countries, in order of first visit:<\/strong> Germany \(home country\), France/);
+      const report = buildHistory(
+        db.scratched.world,
+        { DE: 'Germany', FR: 'France' },
+        { from: '2020-01-01', to: '2020-12-31' },
+        'oldest',
+        { home: 'DE' }
+      );
+      assert.ok(html.includes(`first visit:</strong> ${report.countries.map(countryLabel).join(', ')}`));
       assert.doesNotMatch(html, /France<\/span><span class="history-tag">/);
       const csv = await (await fetch(`${app.base}/history.csv?${query}`)).text();
       assert.match(csv, /Germany,DE,2020,2020-03-01,2020-03-05,5,Stay \(home country\),,/);

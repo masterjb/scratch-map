@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 
 import { mergedInclusiveDays } from '../utils/days.js';
 import { buildTimeline, formatDuration, rankCountries, timelineStats, visitDurationDays } from '../utils/timeline.js';
+import { sanitizeInput, visitLinkUrl } from '../utils/visits.js';
 import { startApp } from './helpers.js';
 
 describe('duration', () => {
@@ -490,6 +491,36 @@ describe('home country', () => {
   });
 });
 
+describe('mixed code spellings', () => {
+  // Old or hand-edited db.json data can hold the same country as `de` and `DE`.
+  const mixed = [
+    { code: 'de', visits: [{ id: 'a', year: '2019', start: '2019-06-01', end: '2019-06-03', url: '' }] },
+    { code: 'DE', visits: [{ id: 'b', year: '2020', start: '2020-06-01', end: '2020-06-02', url: '' }] },
+    { code: ' fr ', visits: [{ id: 'c', year: '2020', start: '2020-07-01', end: '2020-07-01', url: '' }] }
+  ];
+  const names = { DE: 'Germany', FR: 'France' };
+
+  test('lower-case and upper-case codes are one country with its name', () => {
+    const flat = buildTimeline(mixed, names, 'oldest').flatMap((group) => group.visits);
+    assert.deepEqual(
+      flat.map((visit) => visit.name),
+      ['Germany', 'Germany', 'France']
+    );
+    assert.deepEqual(
+      flat.map((visit) => visit.code),
+      ['de', 'DE', ' fr '],
+      'rows keep the stored code'
+    );
+    assert.equal(timelineStats(flat).countries, 2);
+    const ranking = rankCountries(flat);
+    assert.equal(ranking.length, 2);
+    assert.deepEqual(
+      { name: ranking[0].name, visits: ranking[0].visits, days: ranking[0].days },
+      { name: 'Germany', visits: 2, days: 5 }
+    );
+  });
+});
+
 describe('home country page', () => {
   const db = {
     version: '1.2',
@@ -538,4 +569,54 @@ describe('home country page', () => {
       await app.cleanup();
     }
   });
+});
+
+test('timeline photo links render only http(s) urls, escaped once', async () => {
+  assert.equal(visitLinkUrl(sanitizeInput('https://example.com/a?b=1&c=2')), 'https://example.com/a?b=1&c=2');
+  assert.equal(visitLinkUrl(' https://example.com/raw '), 'https://example.com/raw');
+  assert.equal(visitLinkUrl(sanitizeInput('javascript:alert(1)')), '');
+  assert.equal(visitLinkUrl('data:text/html,x'), '');
+  assert.equal(visitLinkUrl(undefined), '');
+
+  const visit = (id, year, url) => ({ id, year, start: `${year}-05-01`, end: `${year}-05-02`, url });
+  const app = await startApp({
+    db: {
+      version: '1.2',
+      visitsSchema: 2,
+      scratched: {
+        world: [
+          {
+            code: 'FR',
+            year: '2019',
+            url: '',
+            visits: [visit('fr-a', '2019', sanitizeInput('https://example.com/a?b=1&c=2'))]
+          },
+          {
+            code: 'IT',
+            year: '2020',
+            url: '',
+            visits: [visit('it-a', '2020', 'https://example.com/x" onmouseover="alert(1)')]
+          },
+          { code: 'ES', year: '2021', url: '', visits: [visit('es-a', '2021', 'javascript:alert(1)')] }
+        ]
+      }
+    }
+  });
+  try {
+    const html = await (await fetch(`${app.base}/timeline`)).text();
+    const links = html.match(/<a class="timeline-album"[^>]*>/g) || [];
+    assert.equal(links.length, 2, 'no link for the javascript: url');
+    assert.ok(
+      links.some((link) => link.includes('href="https://example.com/a?b=1&amp;c=2"')),
+      links.join('\n')
+    );
+    assert.ok(
+      links.some((link) => link.includes('href="https://example.com/x&quot; onmouseover=&quot;alert(1)"')),
+      links.join('\n')
+    );
+    assert.doesNotMatch(html, /" onmouseover="/);
+    assert.doesNotMatch(html, /javascript:alert/);
+  } finally {
+    await app.cleanup();
+  }
 });

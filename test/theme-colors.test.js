@@ -82,11 +82,14 @@ function valueColors(value) {
 
 // Returns one "line: text" entry per literal colour in the text: CSS declarations (also inside
 // Pug style blocks), colour attributes in markup, and colour strings in scripts.
-export function literalColors(text) {
+export function literalColors(text, file = 'x.css') {
   const hits = [];
-  // Comments may span lines (map.css keeps upstream's commented examples); blank them out but
-  // keep the line breaks, so reported line numbers stay right.
-  const uncommented = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+  // CSS comments may span lines (map.css keeps upstream's commented examples); blank them out but
+  // keep the line breaks, so reported line numbers stay right. Only in .css: in a script or Pug
+  // file a '/*' can sit inside a string, and stripping would hide every colour up to the next '*/'.
+  const uncommented = file.endsWith('.css')
+    ? text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
+    : text;
   const lines = text.split('\n');
   uncommented.split('\n').forEach((code, i) => {
     const line = lines[i];
@@ -155,9 +158,8 @@ function themeVariants(css, name) {
 
 // Foreground and background tokens that meet on screen. Text needs 4.5:1, focus rings and the
 // pressed state of a control need 3:1 against the surface they sit on (WCAG 1.4.3 and 1.4.11).
-// Not listed: --color-overlay-hover (translucent white over the navbar, measured through the
-// navbar text pair it sits under) and the table borders and stripes, which only separate rows
-// that are readable without them. Map: scratched against land stays below 3:1 by design (the
+// Not listed: the table borders and stripes, which only separate rows that are readable without
+// them. --color-overlay-hover is translucent and has its own blended test below. Map: scratched against land stays below 3:1 by design (the
 // upstream look, gold against grey); each state is measured against the frame and its label text,
 // and the area borders separate neighbours. --map-border and --map-label-connector are lines that
 // separate, not marks to read.
@@ -237,6 +239,45 @@ test('a pair with a missing or non light-dark token fails instead of being skipp
   });
 });
 
+// Alpha compositing of an rgba() colour over an opaque hex colour, per channel, rounded to hex.
+export function blend(rgba, hex) {
+  const match = rgba.match(/rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/);
+  assert.ok(match, `${rgba} must be rgba(r, g, b, a)`);
+  const alpha = Number(match[4]);
+  const value = hex.length === 4 ? [...hex.slice(1)].map((c) => c + c).join('') : hex.slice(1);
+  return (
+    '#' +
+    [1, 2, 3]
+      .map((i, n) => {
+        const under = parseInt(value.slice(n * 2, n * 2 + 2), 16);
+        return Math.round(Number(match[i]) * alpha + under * (1 - alpha))
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('')
+  );
+}
+
+// The hover overlay is the same translucent white in both themes; links must stay readable on it
+// over the navbar and over the open menu.
+test('navbar link text stays readable on the hover overlay', () => {
+  assert.equal(blend('rgba(255, 255, 255, 0.5)', '#000000'), '#808080');
+  assert.equal(blend('rgba(0, 0, 0, 0)', '#123456'), '#123456');
+  const css = read(THEME_FILE);
+  const overlay = css.match(/--color-overlay-hover:\s*(rgba\([^)]*\))/);
+  assert.ok(overlay, '--color-overlay-hover must be an rgba() colour');
+  const text = themeVariants(css, '--color-on-navbar');
+  const failures = [];
+  for (const bg of ['--color-navbar', '--color-navbar-menu']) {
+    const under = themeVariants(css, bg);
+    for (const theme of ['light', 'dark']) {
+      const ratio = contrast(text[theme], blend(overlay[1], under[theme]));
+      if (ratio < 4.5) failures.push(`${theme}: --color-on-navbar on hovered ${bg} is ${ratio.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 test('theme.css follows the system theme and pins a chosen one', () => {
   const css = read(THEME_FILE);
   assert.match(css, /:root\s*{[^}]*color-scheme:\s*light dark/);
@@ -271,10 +312,15 @@ export function fallbackProblems(css) {
   const { inside, outside } = splitSupports(css);
   const problems = [];
   for (const [, name, light] of inside.matchAll(/(--[a-z0-9-]+)\s*:\s*light-dark\(\s*([^,\s]+)\s*,/gi)) {
-    const fallback = outside.match(new RegExp(`${name.replace(/-/g, '\\-')}\\s*:\\s*([^;]+);`, 'i'));
-    if (!fallback) problems.push(`${name}: no light fallback`);
-    else if (fallback[1].trim().toLowerCase() !== light.toLowerCase())
-      problems.push(`${name}: fallback ${fallback[1].trim()} differs from light ${light}`);
+    // Anchored at a declaration start, so --x-color-a is not taken for --color-a; every
+    // declaration outside the block is checked, not only the first.
+    const pattern = new RegExp(`(?:^|[\\s;{])${name.replace(/-/g, '\\-')}\\s*:\\s*([^;]+);`, 'gi');
+    const fallbacks = [...outside.matchAll(pattern)].map((m) => m[1].trim());
+    if (fallbacks.length === 0) problems.push(`${name}: no light fallback`);
+    for (const fallback of fallbacks) {
+      if (fallback.toLowerCase() !== light.toLowerCase())
+        problems.push(`${name}: fallback ${fallback} differs from light ${light}`);
+    }
   }
   if (/light-dark\(/i.test(outside)) problems.push('light-dark() used outside the @supports block');
   return problems;
@@ -290,6 +336,12 @@ test('every light-dark token has an equal light fallback outside @supports', () 
   assert.deepEqual(fallbackProblems(missing), ['--color-a: no light fallback']);
   const differs = `:root { --color-a: #eee; } ${SUPPORTS} { :root { --color-a: light-dark(#fff, #000); } }`;
   assert.deepEqual(fallbackProblems(differs), ['--color-a: fallback #eee differs from light #fff']);
+  // Every declaration outside @supports counts, not only the first one.
+  const second = `:root { --color-a: #fff; } .x { --color-a: #eee; } ${SUPPORTS} { :root { --color-a: light-dark(#fff, #000); } }`;
+  assert.deepEqual(fallbackProblems(second), ['--color-a: fallback #eee differs from light #fff']);
+  // A longer name that ends with the token is another token.
+  const longer = `:root { --x-color-a: #eee; --color-a: #fff; } ${SUPPORTS} { :root { --color-a: light-dark(#fff, #000); } }`;
+  assert.deepEqual(fallbackProblems(longer), []);
 });
 
 test('color-scheme is declared only inside the light-dark @supports block', () => {
@@ -320,6 +372,11 @@ test('the scanner finds literal colours and ignores look-alikes', () => {
   assert.deepEqual(literalColors('div#title.red-box'), []);
   assert.deepEqual(literalColors('a {\n  /*fill: #c0c0c0;\n  stroke: #000000;*/\n}'), []);
   assert.equal(literalColors('/* a */\na { color: #fff; }')[0].split(':')[0], '2');
+  // Block comments are CSS only: in a script a '/*' inside a string must not hide what follows.
+  const script = "const open = '/*';\nconst c = '#ffffff';\nconst close = '*/';";
+  assert.equal(literalColors(script, 'public/js/a.js').length, 1);
+  assert.equal(literalColors(script, 'views/a.pug').length, 1);
+  assert.deepEqual(literalColors(script, 'public/css/a.css'), []);
   assert.equal(literalColors('a { color: var(--visit-text, #1f1e1b); }').length, 1);
   assert.deepEqual(literalColors('a { color: var(--color-text); }'), []);
   assert.equal(
@@ -329,13 +386,20 @@ test('the scanner finds literal colours and ignores look-alikes', () => {
 });
 
 // SweetAlert2 declares its colour variables on :root. Setting them on .swal2-popup (every dialog
-// and toast) overrides them by inheritance, whatever the load order, so no dialog stays white in
-// dark mode and no button keeps SweetAlert2's own colours.
+// and toast) overrides them by inheritance, whatever the load order. Every variable listed here
+// must come from a theme token; what keeps SweetAlert2 values on purpose is named in visits.css.
 const SWAL2_TOKENS = [
   '--swal2-background',
   '--swal2-color',
   '--swal2-input-background',
   '--swal2-input-border',
+  '--swal2-input-focus-border',
+  '--swal2-input-focus-box-shadow',
+  '--swal2-outline',
+  '--swal2-action-button-focus-box-shadow',
+  '--swal2-close-button-color',
+  '--swal2-close-button-focus-box-shadow',
+  '--swal2-footer-border-color',
   '--swal2-validation-message-background',
   '--swal2-validation-message-color',
   '--swal2-confirm-button-background-color',
@@ -344,8 +408,22 @@ const SWAL2_TOKENS = [
   '--swal2-deny-button-color',
   '--swal2-cancel-button-background-color',
   '--swal2-cancel-button-color',
+  '--swal2-cancel-button-box-shadow',
   '--swal2-timer-progress-bar-background'
 ];
+
+// Allowed value per kind of variable: a border is `1px solid <token>`, a shadow is a list of
+// `[inset] 0 0 0 <n>px <token>` rings or the shared --swal2-outline, any other variable is a token.
+const TOKEN_VALUE = 'var\\(--color-[a-z-]+\\)';
+const RING = `(?:inset )?0 0 0 \\d+px ${TOKEN_VALUE}`;
+const SWAL2_BORDERS = new Set(['--swal2-input-border', '--swal2-input-focus-border']);
+
+function swal2ValueOk(name, value) {
+  if (SWAL2_BORDERS.has(name)) return new RegExp(`^1px solid ${TOKEN_VALUE}$`).test(value);
+  if (name === '--swal2-outline' || name.endsWith('-shadow'))
+    return value === 'var(--swal2-outline)' || new RegExp(`^${RING}(?:, ${RING})*$`).test(value);
+  return new RegExp(`^${TOKEN_VALUE}$`).test(value);
+}
 
 function cssRule(css, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -353,15 +431,34 @@ function cssRule(css, selector) {
   return match ? match[1] : null;
 }
 
+// Reads every rule whose selector is exactly .swal2-popup: each listed variable must be set in one
+// of them, and no --swal2-* variable in any of them may hold anything but its allowed form.
 export function swal2Problems(css) {
-  const rule = cssRule(css, '.swal2-popup');
-  if (rule === null) return ['no .swal2-popup rule'];
-  return SWAL2_TOKENS.filter((name) => !new RegExp(`${name}:\\s*(1px solid )?var\\(--color-[a-z-]+\\);`).test(rule));
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [...text.matchAll(/(?:^|[\s}])\.swal2-popup\s*{([^}]*)}/g)].map((m) => m[1]);
+  if (rules.length === 0) return ['no .swal2-popup rule'];
+  const problems = [];
+  const set = new Set();
+  for (const rule of rules) {
+    for (const [, name, raw] of rule.matchAll(/(--swal2-[a-z0-9-]+)\s*:\s*([^;]+);/g)) {
+      const value = raw.trim().replace(/\s+/g, ' ');
+      set.add(name);
+      if (!swal2ValueOk(name, value)) problems.push(`${name}: ${value}`);
+    }
+  }
+  for (const name of SWAL2_TOKENS) if (!set.has(name)) problems.push(name);
+  return problems;
 }
 
 test('every SweetAlert2 popup takes its colours from tokens', () => {
   assert.deepEqual(swal2Problems(read('public/css/visits.css')), []);
-  const ok = `.swal2-popup { ${SWAL2_TOKENS.map((n) => `${n}: var(--color-a);`).join(' ')} }`;
+  const value = (name) =>
+    SWAL2_BORDERS.has(name)
+      ? '1px solid var(--color-a)'
+      : name.endsWith('-shadow') || name === '--swal2-outline'
+        ? 'inset 0 0 0 1px var(--color-a)'
+        : 'var(--color-a)';
+  const ok = `.swal2-popup { ${SWAL2_TOKENS.map((n) => `${n}: ${value(n)};`).join(' ')} }`;
   assert.deepEqual(swal2Problems(ok), []);
   assert.deepEqual(swal2Problems(ok.replace('--swal2-deny-button-color: var(--color-a);', '')), [
     '--swal2-deny-button-color'
@@ -370,6 +467,29 @@ test('every SweetAlert2 popup takes its colours from tokens', () => {
     '--swal2-timer-progress-bar-background'
   ]);
   assert.deepEqual(swal2Problems('.visits-popup { }'), ['no .swal2-popup rule']);
+  // A border prefix on a colour variable is wrong: the variable would render no colour.
+  assert.deepEqual(
+    swal2Problems(ok.replace('--swal2-color: var(--color-a);', '--swal2-color: 1px solid var(--color-a);')),
+    ['--swal2-color: 1px solid var(--color-a)']
+  );
+  // A shadow ring must take a token, not a literal.
+  assert.deepEqual(
+    swal2Problems(
+      ok.replace('--swal2-outline: inset 0 0 0 1px var(--color-a);', '--swal2-outline: 0 0 0 3px #7066e0;')
+    ),
+    ['--swal2-outline: 0 0 0 3px #7066e0']
+  );
+  // A second .swal2-popup rule is read too.
+  assert.deepEqual(swal2Problems(`${ok}\n.swal2-popup { --swal2-color: #545454; }`), ['--swal2-color: #545454']);
+  assert.deepEqual(swal2Problems(`${ok}\n.swal2-popup.dialog-destructive { --swal2-color: var(--color-a); }`), []);
+});
+
+// The cancel button fill (--color-strong) is barely visible on the dark card, so the button gets
+// an outline in the control border colour, which PAIRS checks at 3:1 against the card.
+test('the cancel button outline meets 3:1 against the card', () => {
+  const rule = cssRule(read('public/css/visits.css'), '.swal2-popup');
+  assert.match(rule, /--swal2-cancel-button-box-shadow:\s*inset 0 0 0 1px var\(--color-control-border\);/);
+  assert.ok(PAIRS.some(([fg, bg, min]) => fg === '--color-control-border' && bg === '--color-card' && min >= 3));
 });
 
 // The remove dialog confirms a destructive action, so its confirm button is red. The rule uses two
@@ -387,11 +507,27 @@ test('the remove dialog uses the destructive confirm button', () => {
   assert.match(rule, /--swal2-confirm-button-color:\s*var\(--color-on-danger-strong\);/);
 });
 
-// confirmButtonColor and its siblings become inline styles that beat every variable.
+// Files among the given ones that set confirmButtonColor, denyButtonColor or cancelButtonColor.
+export function inlineButtonColorFiles(files, readFile) {
+  return files.filter(
+    (file) => /\.(js|pug)$/.test(file) && /\b(confirm|deny|cancel)ButtonColor\b/.test(readFile(file))
+  );
+}
+
+// confirmButtonColor and its siblings become inline styles that beat every variable. Checked over
+// every project file (.js and .pug, subfolders included), not only the top of public/js.
 test('no dialog sets an inline button colour', () => {
-  const scripts = readdirSync(path.join(root, 'public/js')).filter((f) => f.endsWith('.js') && !f.includes('.min.'));
-  const hits = scripts.filter((f) => /\b(confirm|deny|cancel)ButtonColor\b/.test(read(`public/js/${f}`)));
-  assert.deepEqual(hits, []);
+  const fixture = {
+    'public/js/sub/a.js': "Swal.fire({ confirmButtonColor: 'x' });",
+    'views/b.pug': 'script.\n  Swal.fire({ cancelButtonColor: x })',
+    'public/css/c.css': '/* confirmButtonColor */',
+    'public/js/d.js': 'Swal.fire({});'
+  };
+  assert.deepEqual(
+    inlineButtonColorFiles(Object.keys(fixture), (file) => fixture[file]),
+    ['public/js/sub/a.js', 'views/b.pug']
+  );
+  assert.deepEqual(inlineButtonColorFiles(GUARDED_FILES, read), []);
 });
 
 test('the guard finds every project file', () => {
@@ -413,7 +549,7 @@ test('the guard finds every project file', () => {
 });
 
 test('no project file holds a literal colour', () => {
-  const hits = GUARDED_FILES.flatMap((file) => literalColors(read(file)).map((hit) => `${file}:${hit}`));
+  const hits = GUARDED_FILES.flatMap((file) => literalColors(read(file), file).map((hit) => `${file}:${hit}`));
   assert.deepEqual(hits, []);
 });
 

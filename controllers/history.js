@@ -2,6 +2,7 @@ import { validTypes, getConnection } from '../utils/database.js';
 import { mapLabel, resolveMapType } from '../utils/maps.js';
 import {
   buildHistory,
+  countryLabel,
   csvFilename,
   historyHref,
   historyPlainText,
@@ -24,6 +25,8 @@ export const getHistory = (req, res) => {
 
   res.render('history', {
     title: 'Travel history',
+    // The country list label comes from utils/history.js, the same as in the plain text.
+    countryLabel,
     order,
     map,
     useFlags: map === 'world',
