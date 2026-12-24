@@ -28,7 +28,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 - A country stored twice (for example ` fr ` and `FR`) shows the visits of both entries in the visits popup, and each of them can be edited and deleted
 - Deleting the last visit of a country stored in two entries now removes an empty second entry too, so the countries overview no longer counts it; a second entry that still carries its own year or photo link is kept, and the country stays scratched
 - A country entry with its own year or photo link but an empty visit list (hand-edited data) becomes a visit at startup, so it can be edited and deleted and a new visit no longer overwrites it
-- The visit list in the map popup and the timeline show a photo link only for an http or https address and escape it, so a hand-edited link in the database cannot run script
+- The visit list in the map popup and the timeline show a photo link only for an http, https or ftp address and escape it, so a hand-edited link in the database cannot run script
 
 ### Changed
 - Dialogs and toasts: the keyboard focus ring on buttons and fields follows the theme (a gap, then a ring in the text colour, like the visits popup) instead of SweetAlert2's blue or button-coloured ring
