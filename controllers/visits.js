@@ -165,15 +165,21 @@ export const deleteVisit = (req, res) => {
     1
   );
 
-  if (entry.visits.length === 0) {
+  // The country stays scratched while another entry with the same code still holds visits.
+  const remaining = entries.filter((item) => Array.isArray(item.visits) && item.visits.length > 0);
+  const removed = remaining.length === 0;
+
+  if (removed) {
+    // The last visit is gone, so the country is unscratched: every entry of its code goes, also an
+    // empty sibling (` fr ` with `visits: []` from hand-edited data), which /countries would still
+    // count. None of them holds a visit, and the backup above was written first.
+    for (const item of entries) scratched.splice(scratched.indexOf(item), 1);
+  } else if (entry.visits.length === 0) {
     scratched.splice(scratched.indexOf(entry), 1);
   } else {
     refreshMirror(entry);
     sortStoredVisits(entry);
   }
-  // The country stays scratched while another entry with the same code still holds visits.
-  const remaining = entries.filter((item) => Array.isArray(item.visits) && item.visits.length > 0);
-  const removed = remaining.length === 0;
 
   getConnection().write();
 

@@ -441,6 +441,67 @@ test('visits stored in two entries for one country are all listed, edited and de
   }
 });
 
+test('deleting the last visit removes empty entries of the same country', async () => {
+  const app = await startApp({
+    db: {
+      version: '1.2',
+      visitsSchema: 2,
+      scratched: {
+        world: [
+          {
+            code: 'FR',
+            year: '2020',
+            url: '',
+            visits: [
+              { id: 'fr-a', year: '2019', start: '2019-06-01', end: '2019-06-05', url: '' },
+              { id: 'fr-b', year: '2020', start: '2020-06-01', end: '2020-06-05', url: '' }
+            ]
+          },
+          { code: ' fr ', year: '', url: '', visits: [] },
+          {
+            code: 'DE',
+            year: '2018',
+            url: '',
+            visits: [{ id: 'de-d', year: '2018', start: '2018-05-01', end: '2018-05-03', url: '' }]
+          }
+        ]
+      }
+    }
+  });
+  try {
+    const germany = (await readDb(app.dir)).scratched.world[2];
+    const codes = (db) => db.scratched.world.map((entry) => entry.code);
+
+    // While France still has a visit, the empty sibling entry stays untouched.
+    let backups = (await backupNames(app.dir)).length;
+    const first = await fetch(`${app.base}/api/visits/world/FR/fr-a`, { method: 'DELETE' });
+    assert.equal(first.status, 200);
+    const firstBody = await first.json();
+    assert.equal(firstBody.removed, false);
+    assert.deepEqual(visitIds(firstBody.entry), ['fr-b']);
+    assert.equal((await backupNames(app.dir)).length, backups + 1, 'a delete writes a backup first');
+    assert.deepEqual(codes(await readDb(app.dir)), ['FR', ' fr ', 'DE']);
+
+    // The last visit unscratches France: no entry of it may stay behind.
+    backups = (await backupNames(app.dir)).length;
+    const last = await fetch(`${app.base}/api/visits/world/FR/fr-b`, { method: 'DELETE' });
+    assert.equal(last.status, 200);
+    const lastBody = await last.json();
+    assert.equal(lastBody.removed, true);
+    assert.equal(lastBody.message, 'FR unscratched');
+    assert.equal((await backupNames(app.dir)).length, backups + 1, 'a delete writes a backup first');
+    const stored = await readDb(app.dir);
+    assert.deepEqual(codes(stored), ['DE']);
+    assert.deepEqual(stored.scratched.world[0], germany, 'other countries stay unchanged');
+
+    const page = await (await fetch(`${app.base}/countries?show=visited`)).text();
+    assert.match(page, /Germany/);
+    assert.doesNotMatch(page, /France/);
+  } finally {
+    await app.cleanup();
+  }
+});
+
 test('adding a visit to a country stored twice uses the first entry', async () => {
   const app = await startApp({ db: twoEntryDb() });
   try {
