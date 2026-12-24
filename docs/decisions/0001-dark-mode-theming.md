@@ -59,6 +59,11 @@ and tests that keep the rules from eroding.
 - A new colour is added to `theme.css` with both variants; using a literal colour elsewhere turns
   the colour test red.
 - Changing a colour that breaks readability turns the contrast test red.
+- Some light values changed with the token switch, for contrast or for one token per role: the
+  map label text went from white to dark (white on the scratched gold was 2.4:1), the popup text
+  from the SweetAlert2 grey to the text token, toggle and flag borders onto the one card border
+  token, and the visit transit border and the muted visit text (date range, comment) onto existing
+  tokens.
 - The colour test finds its files by walking `public/` and `views/` (every `.css`, `.js` and
   `.pug` except `theme.css` and vendored `*.min.*` builds), so a new file is guarded without a list
   to keep up to date.

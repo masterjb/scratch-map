@@ -46,7 +46,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
   - See [VISITS](./VISITS.md#countries-overview)
 
 ### Fixed
-- Navbar no longer overflows between 768 and 1280 px: tighter link spacing, menu button below 1280 px
+- Navbar no longer overflows: with the Countries link the row overflowed from 768 up to about 1336 px; tighter link spacing, and the menu button now shows below 1280 px (before: below 768 px)
 - The closed navbar menu below 1280 px no longer takes keyboard focus
 
 ## [1.2.7] - 2026-12-22
