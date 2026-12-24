@@ -57,11 +57,12 @@ export const getVisits = (req, res) => {
   const located = locateCountry(req, res);
   if (!located) return;
 
-  const entry = findEntry(located.type, located.code);
-  sortStoredVisits(entry);
+  const entries = findEntries(located.type, located.code);
+  entries.forEach(sortStoredVisits);
+  const entry = countryView(entries);
   return res.status(200).json({
     status: 200,
-    entry: entry || null,
+    entry,
     visits: entry && Array.isArray(entry.visits) ? entry.visits : []
   });
 };
@@ -81,7 +82,8 @@ export const postVisit = (req, res) => {
   });
 
   const scratched = getConnection().data.scratched[located.type];
-  let entry = findEntry(located.type, located.code);
+  const entries = findEntries(located.type, located.code);
+  let entry = entries[0];
   if (!entry) {
     entry = {
       code: located.code,
@@ -100,7 +102,7 @@ export const postVisit = (req, res) => {
   return res.status(200).json({
     status: 200,
     message: `${located.code} visit added`,
-    entry,
+    entry: countryView(entries.length > 0 ? entries : [entry]),
     scratched
   });
 };
@@ -117,15 +119,13 @@ export const putVisit = (req, res) => {
     return res.status(422).json({ status: 422, message: parsed.message });
   }
 
-  const entry = findEntry(located.type, located.code);
-  if (!entry || !Array.isArray(entry.visits)) {
+  const entries = findEntries(located.type, located.code);
+  const entry = entryHoldingVisit(entries, req.params.visitId);
+  if (!entry) {
     return res.status(422).json({ status: 422, message: 'Visit not found' });
   }
 
   const visit = entry.visits.find((item) => item.id === req.params.visitId);
-  if (!visit) {
-    return res.status(422).json({ status: 422, message: 'Visit not found' });
-  }
 
   visit.year = parsed.value.year;
   visit.start = parsed.value.start;
@@ -140,7 +140,7 @@ export const putVisit = (req, res) => {
   return res.status(200).json({
     status: 200,
     message: `${located.code} visit updated`,
-    entry,
+    entry: countryView(entries),
     scratched: getConnection().data.scratched[located.type]
   });
 };
@@ -153,28 +153,27 @@ export const deleteVisit = (req, res) => {
   }
 
   const scratched = getConnection().data.scratched[located.type];
-  const entryIndex = scratched.findIndex((item) => normalizeCode(item.code) === located.code);
-  if (entryIndex === -1 || !Array.isArray(scratched[entryIndex].visits)) {
-    return res.status(422).json({ status: 422, message: 'Visit not found' });
-  }
-
-  const entry = scratched[entryIndex];
-  const visitIndex = entry.visits.findIndex((item) => item.id === req.params.visitId);
-  if (visitIndex === -1) {
+  const entries = findEntries(located.type, located.code);
+  const entry = entryHoldingVisit(entries, req.params.visitId);
+  if (!entry) {
     return res.status(422).json({ status: 422, message: 'Visit not found' });
   }
 
   writeBackup(getDatabaseFile());
-  entry.visits.splice(visitIndex, 1);
+  entry.visits.splice(
+    entry.visits.findIndex((item) => item.id === req.params.visitId),
+    1
+  );
 
-  let removed = false;
   if (entry.visits.length === 0) {
-    scratched.splice(entryIndex, 1);
-    removed = true;
+    scratched.splice(scratched.indexOf(entry), 1);
   } else {
     refreshMirror(entry);
     sortStoredVisits(entry);
   }
+  // The country stays scratched while another entry with the same code still holds visits.
+  const remaining = entries.filter((item) => Array.isArray(item.visits) && item.visits.length > 0);
+  const removed = remaining.length === 0;
 
   getConnection().write();
 
@@ -182,7 +181,7 @@ export const deleteVisit = (req, res) => {
     status: 200,
     message: removed ? `${located.code} unscratched` : `${located.code} visit deleted`,
     removed,
-    entry: removed ? null : entry,
+    entry: countryView(remaining),
     scratched
   });
 };
@@ -211,9 +210,28 @@ function locateCountry(req, res) {
 
 // Stored codes from older or hand-edited data may differ in case or carry spaces (` fr `);
 // normalizeCode makes them the same country as the URL code, and the stored code is never rewritten.
-function findEntry(type, code) {
+// One country can even sit in several entries: ` fr ` from hand-edited data plus the `FR` entry that
+// adding a visit created before this lookup normalised codes. Every matching entry counts, in stored
+// order; they are not merged in db.json, because stored entries are never rewritten.
+function findEntries(type, code) {
   const scratched = getConnection().data.scratched[type] || [];
-  return scratched.find((item) => normalizeCode(item.code) === code) || null;
+  return scratched.filter((item) => normalizeCode(item.code) === code);
+}
+
+function entryHoldingVisit(entries, visitId) {
+  return (
+    entries.find((item) => Array.isArray(item.visits) && item.visits.some((visit) => visit.id === visitId)) || null
+  );
+}
+
+// What the API returns for a country: its entry, or for a country stored in several entries a copy
+// of the first one with the visits of all of them. The copy gets a new visits array, so a later
+// write() never copies one entry's visits into another.
+function countryView(entries) {
+  if (entries.length === 0) return null;
+  if (entries.length === 1) return entries[0];
+  const visits = entries.flatMap((item) => (Array.isArray(item.visits) ? item.visits : [])).sort(compareVisits);
+  return refreshMirror({ ...entries[0], visits });
 }
 
 function isVisitId(id) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { readDb, startApp } from './helpers.js';
+import { backupNames, readDb, startApp } from './helpers.js';
 
 async function postVisit(base, type, code, body) {
   const response = await fetch(`${base}/api/visits/${type}/${code}`, {
@@ -352,6 +352,110 @@ test('a visit stored under a padded code can be added, edited and deleted', asyn
     assert.equal((await last.json()).removed, true);
     stored = await readDb(app.dir);
     assert.equal(stored.scratched.world.length, 0);
+  } finally {
+    await app.cleanup();
+  }
+});
+
+// A database may hold one country twice, for example ` fr ` from hand-edited data and the `FR` entry
+// that adding a visit created before entries were looked up through normalizeCode. The visits API
+// lists, edits and deletes the visits of both entries and never merges or rewrites them.
+function twoEntryDb() {
+  return {
+    version: '1.2',
+    visitsSchema: 2,
+    scratched: {
+      world: [
+        {
+          code: ' fr ',
+          year: '2019',
+          url: '',
+          visits: [{ id: 'fr-a', year: '2019', start: '2019-06-01', end: '2019-06-05', url: '' }]
+        },
+        {
+          code: 'FR',
+          year: '2020',
+          url: '',
+          visits: [{ id: 'fr-b', year: '2020', start: '2020-06-01', end: '2020-06-05', url: '' }]
+        }
+      ]
+    }
+  };
+}
+
+const visitIds = (entry) => entry.visits.map((visit) => visit.id);
+
+test('visits stored in two entries for one country are all listed, edited and deleted', async () => {
+  const app = await startApp({ db: twoEntryDb() });
+  try {
+    const before = await readDb(app.dir);
+    const listed = await (await fetch(`${app.base}/api/visits/world/FR`)).json();
+    assert.deepEqual(
+      listed.visits.map((visit) => visit.id),
+      ['fr-a', 'fr-b']
+    );
+    assert.deepEqual(await readDb(app.dir), before, 'listing must not change db.json');
+
+    const edited = await fetch(`${app.base}/api/visits/world/FR/fr-b`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ start: '2021-03-01', end: '2021-03-04', url: 'https://example.com/b' })
+    });
+    assert.equal(edited.status, 200);
+    assert.deepEqual(visitIds((await edited.json()).entry), ['fr-a', 'fr-b']);
+    let stored = await readDb(app.dir);
+    assert.deepEqual(
+      stored.scratched.world.map((entry) => entry.code),
+      [' fr ', 'FR']
+    );
+    assert.deepEqual(visitIds(stored.scratched.world[0]), ['fr-a'], 'the merged view is never written back');
+    assert.deepEqual(visitIds(stored.scratched.world[1]), ['fr-b']);
+    assert.equal(stored.scratched.world[1].visits[0].start, '2021-03-01');
+    assert.equal(stored.scratched.world[1].year, '2021', 'the stored mirror year follows the edit');
+    // URLs are stored escaped (sanitizeInput), so compare the mirror with the stored visit.
+    assert.notEqual(stored.scratched.world[1].url, '');
+    assert.equal(stored.scratched.world[1].url, stored.scratched.world[1].visits[0].url);
+    assert.equal(stored.scratched.world[0].visits[0].start, '2019-06-01');
+
+    const backups = (await backupNames(app.dir)).length;
+    const removedB = await fetch(`${app.base}/api/visits/world/FR/fr-b`, { method: 'DELETE' });
+    assert.equal(removedB.status, 200);
+    const removedBody = await removedB.json();
+    assert.equal(removedBody.removed, false);
+    assert.deepEqual(visitIds(removedBody.entry), ['fr-a']);
+    assert.equal((await backupNames(app.dir)).length, backups + 1, 'a delete writes a backup first');
+    stored = await readDb(app.dir);
+    assert.deepEqual(
+      stored.scratched.world.map((entry) => entry.code),
+      [' fr ']
+    );
+    assert.deepEqual(visitIds(stored.scratched.world[0]), ['fr-a']);
+
+    const removedA = await fetch(`${app.base}/api/visits/world/FR/fr-a`, { method: 'DELETE' });
+    assert.equal(removedA.status, 200);
+    assert.equal((await removedA.json()).removed, true);
+    stored = await readDb(app.dir);
+    assert.equal(stored.scratched.world.length, 0);
+  } finally {
+    await app.cleanup();
+  }
+});
+
+test('adding a visit to a country stored twice uses the first entry', async () => {
+  const app = await startApp({ db: twoEntryDb() });
+  try {
+    const added = await postVisit(app.base, 'world', 'FR', { year: '2022', url: '' });
+    assert.equal(added.status, 200);
+    assert.equal(added.body.entry.visits.length, 3);
+    assert.deepEqual(visitIds(added.body.entry).slice(0, 2), ['fr-a', 'fr-b']);
+    const stored = await readDb(app.dir);
+    assert.deepEqual(
+      stored.scratched.world.map((entry) => entry.code),
+      [' fr ', 'FR'],
+      'adding must not create a third entry'
+    );
+    assert.equal(stored.scratched.world[0].visits.length, 2);
+    assert.deepEqual(visitIds(stored.scratched.world[1]), ['fr-b']);
   } finally {
     await app.cleanup();
   }

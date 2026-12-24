@@ -25,6 +25,7 @@ This changelog will be based on the syntax provided by [keep a changelog](https:
 - The menu opens without sliding when the system asks for reduced motion, and its colours fade again on a theme change
 - Menu button breakpoint checked with a wider font than Lucida Grande: the row fits at 1280 px, the breakpoint stays
 - A country stored with spaces around its code (for example ` fr ` in older or hand-edited data) is shown visited on /countries, and its visits can be added, edited and deleted; adding one no longer creates a second entry for the same country
+- A country stored twice (for example ` fr ` and `FR`) shows the visits of both entries in the visits popup, and each of them can be edited and deleted
 
 ### Changed
 - Dialogs and toasts: the keyboard focus ring on buttons and fields follows the theme (a gap, then a ring in the text colour, like the visits popup) instead of SweetAlert2's blue or button-coloured ring
