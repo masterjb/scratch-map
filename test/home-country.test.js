@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { homeCountryName, isHomeCode, parseHomeCountry, worldCodes } from '../utils/home.js';
+import { homeCountryName, isHomeCode, normalizeCode, parseHomeCountry, worldCodes } from '../utils/home.js';
 import { startApp } from './helpers.js';
 
 const CODES = { DE: 'Germany', FR: 'France' };
@@ -11,6 +11,24 @@ describe('isHomeCode', () => {
     for (const code of ['DE', 'de', 'De']) assert.equal(isHomeCode(code, 'DE'), true, code);
     for (const code of ['FR', '', undefined, null]) assert.equal(isHomeCode(code, 'DE'), false, String(code));
     for (const code of ['DE', 'de', '']) assert.equal(isHomeCode(code, ''), false, code);
+  });
+
+  test('isHomeCode normalises both sides (case and spaces)', () => {
+    assert.equal(isHomeCode(' de ', 'de'), true);
+    assert.equal(isHomeCode('DE', ' de'), true);
+    assert.equal(isHomeCode('DE ', 'DE'), true);
+    assert.equal(isHomeCode('FR', ' de'), false);
+    for (const home of ['', '   ', undefined, null, 42]) assert.equal(isHomeCode('DE', home), false, String(home));
+    for (const code of ['', '  ', undefined, null, 42]) assert.equal(isHomeCode(code, 'DE'), false, String(code));
+  });
+});
+
+describe('normalizeCode', () => {
+  test('normalizeCode trims and upper-cases, non-strings give an empty code', () => {
+    assert.equal(normalizeCode(' de '), 'DE');
+    assert.equal(normalizeCode('US-ca'), 'US-CA');
+    assert.equal(normalizeCode('DE'), 'DE');
+    for (const value of [undefined, null, 42, {}, '']) assert.equal(normalizeCode(value), '', String(value));
   });
 });
 
@@ -25,9 +43,15 @@ describe('parseHomeCountry', () => {
     for (const raw of ['XX', 'Germany', 'D E', 'toString']) {
       assert.deepEqual(parseHomeCountry(raw, CODES), {
         code: '',
-        error: `Invalid HOME_COUNTRY provided [${raw}], no home country set`
+        error: `Invalid HOME_COUNTRY provided [${JSON.stringify(raw)}], no home country set`
       });
     }
+  });
+
+  test('invalid HOME_COUNTRY is quoted, a newline stays on one line', () => {
+    const { error } = parseHomeCountry('xx\nfake line', CODES);
+    assert.equal(error, 'Invalid HOME_COUNTRY provided ["xx\\nfake line"], no home country set');
+    assert.doesNotMatch(error, /\n/);
   });
 
   test('unset or empty means no home country and no error', () => {
@@ -49,7 +73,7 @@ test('an invalid HOME_COUNTRY is logged and the server still starts', async () =
   try {
     const response = await fetch(`${app.base}/`);
     assert.equal(response.status, 200);
-    assert.match(app.log(), /Invalid HOME_COUNTRY provided \[xx\], no home country set/);
+    assert.match(app.log(), /Invalid HOME_COUNTRY provided \["xx"\], no home country set/);
   } finally {
     await app.cleanup();
   }
