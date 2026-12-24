@@ -1,5 +1,5 @@
 import { mergedInclusiveDays } from './days.js';
-import { isHomeCode } from './home.js';
+import { isHomeCode, normalizeCode } from './home.js';
 import { compareVisits, formatDateRange, isTransit, parseISODate, visitTypeLabel } from './visits.js';
 
 // Inclusive day count. A start date with no end date is one day.
@@ -81,7 +81,8 @@ export function buildTimeline(entries, names = {}, order = 'newest', { home = ''
       const transit = isTransit(visit);
       flat.push({
         code: entry.code,
-        name: (names && names[entry.code]) || entry.code || '',
+        // Names are keyed by the upper-case code; old or hand-edited data may store `de`.
+        name: (names && names[normalizeCode(entry.code)]) || entry.code || '',
         id: visit.id || '',
         year: visit.year || '',
         start: visit.start || '',
@@ -131,7 +132,8 @@ export function timelineStats(allVisits, { home = '' } = {}) {
   let longest = null;
 
   for (const visit of visits) {
-    if (visit && visit.code) countries.add(visit.code);
+    // One country per normalised code, so `de` and `DE` in old data count once.
+    if (visit && visit.code) countries.add(normalizeCode(visit.code));
     if (isTransit(visit)) continue;
     const count = visitDayCount(visit);
     if (!count) continue;
@@ -176,8 +178,10 @@ export function rankCountries(visits, { home = '' } = {}) {
 
   for (const visit of withoutHome(visits, home)) {
     if (!visit || !visit.code) continue;
-    if (!byCode.has(visit.code)) {
-      byCode.set(visit.code, {
+    // Keyed by the normalised code, so `de` and `DE` are one row; the row shows the first stored code.
+    const key = normalizeCode(visit.code);
+    if (!byCode.has(key)) {
+      byCode.set(key, {
         code: visit.code,
         name: visit.name || visit.code,
         visits: 0,
@@ -186,7 +190,7 @@ export function rankCountries(visits, { home = '' } = {}) {
         ranges: []
       });
     }
-    const row = byCode.get(visit.code);
+    const row = byCode.get(key);
     row.visits += 1;
     if (visit.name) row.name = visit.name;
     if (isTransit(visit)) row.transit = true;

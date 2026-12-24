@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import validator from 'validator';
 import { inclusiveDays, isPlausibleYear, MAX_SPAN_DAYS, spanLimitMessage, yearRangeMessage } from './days.js';
+import { normalizeCode } from './home.js';
 
 // Same limits as controllers/index.js so a visit URL is accepted exactly
 // when a legacy scratch URL would be accepted.
@@ -300,7 +301,8 @@ export function formatDateRange(visit) {
 export function homeVisitRows(entries, names = {}) {
   const rows = [];
   for (const entry of entries || []) {
-    const name = names[entry.code] || entry.code;
+    // Names are keyed by the upper-case code; old or hand-edited data may store `de`.
+    const name = names[normalizeCode(entry.code)] || entry.code;
     const visits =
       Array.isArray(entry.visits) && entry.visits.length
         ? entry.visits

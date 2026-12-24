@@ -220,6 +220,15 @@ test('home rows list every visit with its year and dates', () => {
   assert.equal(rows[0].comment, '');
 });
 
+test('homeVisitRows names a lower-case code', () => {
+  // Old or hand-edited data can store `de`; the names are keyed by the upper-case code.
+  const rows = homeVisitRows(
+    [{ code: 'de', visits: [{ year: '2019', start: '2019-06-01', end: '2019-06-02', url: '' }] }],
+    { DE: 'Germany' }
+  );
+  assert.equal(rows[0].name, 'Germany');
+});
+
 test('home rows carry a transit marker and the comment text', () => {
   const rows = homeVisitRows(
     [

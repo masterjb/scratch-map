@@ -1,6 +1,6 @@
 import { isPlausibleYear, localISODate } from './days.js';
 import { parseISODate } from './visits.js';
-import { isHomeCode } from './home.js';
+import { isHomeCode, normalizeCode } from './home.js';
 import { buildTimeline, orderVisits, visitDurationDays } from './timeline.js';
 
 const DEFAULT_PRESET = 5;
@@ -86,8 +86,10 @@ export function buildHistory(entries, names, period, order = 'oldest', { home = 
   const countries = [];
   const seen = new Set();
   for (const row of orderVisits(rows, 'oldest')) {
-    if (seen.has(row.code)) continue;
-    seen.add(row.code);
+    // One entry per normalised code, so `de` and `DE` in old data are one country.
+    const key = normalizeCode(row.code);
+    if (seen.has(key)) continue;
+    seen.add(key);
     countries.push(
       home ? { code: row.code, name: row.name, home: isHomeCode(row.code, home) } : { code: row.code, name: row.name }
     );

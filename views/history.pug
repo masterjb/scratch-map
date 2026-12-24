@@ -48,7 +48,7 @@ block content
       p.history-countries
         strong Countries, in order of first visit:
         |  
-        = countries.map((country) => country.home ? `${country.name} (home country)` : country.name).join(', ')
+        = countries.map(countryLabel).join(', ')
 
     div.history-actions
       a.history-action(href=csvHref) Download CSV

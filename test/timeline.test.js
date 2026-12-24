@@ -490,6 +490,36 @@ describe('home country', () => {
   });
 });
 
+describe('mixed code spellings', () => {
+  // Old or hand-edited db.json data can hold the same country as `de` and `DE`.
+  const mixed = [
+    { code: 'de', visits: [{ id: 'a', year: '2019', start: '2019-06-01', end: '2019-06-03', url: '' }] },
+    { code: 'DE', visits: [{ id: 'b', year: '2020', start: '2020-06-01', end: '2020-06-02', url: '' }] },
+    { code: ' fr ', visits: [{ id: 'c', year: '2020', start: '2020-07-01', end: '2020-07-01', url: '' }] }
+  ];
+  const names = { DE: 'Germany', FR: 'France' };
+
+  test('lower-case and upper-case codes are one country with its name', () => {
+    const flat = buildTimeline(mixed, names, 'oldest').flatMap((group) => group.visits);
+    assert.deepEqual(
+      flat.map((visit) => visit.name),
+      ['Germany', 'Germany', 'France']
+    );
+    assert.deepEqual(
+      flat.map((visit) => visit.code),
+      ['de', 'DE', ' fr '],
+      'rows keep the stored code'
+    );
+    assert.equal(timelineStats(flat).countries, 2);
+    const ranking = rankCountries(flat);
+    assert.equal(ranking.length, 2);
+    assert.deepEqual(
+      { name: ranking[0].name, visits: ranking[0].visits, days: ranking[0].days },
+      { name: 'Germany', visits: 2, days: 5 }
+    );
+  });
+});
+
 describe('home country page', () => {
   const db = {
     version: '1.2',
